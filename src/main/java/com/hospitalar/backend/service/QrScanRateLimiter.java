@@ -1,5 +1,6 @@
 package com.hospitalar.backend.service;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -15,6 +16,7 @@ public class QrScanRateLimiter {
     private final int requestsPerMinute;
     private final Clock clock;
 
+    @Autowired
     public QrScanRateLimiter(@Value("${hospital-ar.security.qr-scans-per-minute:30}") int requestsPerMinute) {
         this(requestsPerMinute, Clock.systemUTC());
     }
