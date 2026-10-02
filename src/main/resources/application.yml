@@ -1,0 +1,43 @@
+spring:
+  application:
+    name: hospital-ar-backend
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/hospitalar}
+    username: ${DB_USER:hospitalar}
+    password: ${DB_PASSWORD:hospitalar_dev_only}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8081/realms/hospital-ar}
+          jwk-set-uri: ${OIDC_JWK_SET_URI:http://localhost:8081/realms/hospital-ar/protocol/openid-connect/certs}
+  jackson:
+    default-property-inclusion: non_null
+server:
+  error:
+    include-message: never
+    include-stacktrace: never
+hospital-ar:
+  security:
+    audience: ${OIDC_AUDIENCE:hospital-ar-api}
+    allowed-origin: ${ALLOWED_ORIGIN:http://localhost:3000}
+    qr-scans-per-minute: ${QR_SCANS_PER_MINUTE:30}
+  keycloak:
+    internal-url: ${KEYCLOAK_INTERNAL_URL:http://localhost:8081}
+    realm: ${KEYCLOAK_REALM:hospital-ar}
+    admin-client-id: ${KEYCLOAK_ADMIN_CLIENT_ID:hospital-ar-backend-admin}
+    admin-client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET:dev-backend-admin-secret}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
