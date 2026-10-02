@@ -17,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 @Service
 public class KeycloakAdminService {
@@ -25,19 +26,23 @@ public class KeycloakAdminService {
     private final String realm;
     private final String clientId;
     private final String clientSecret;
+    private final boolean localMode;
 
     public KeycloakAdminService(RestClient.Builder builder,
                                 @Value("${hospital-ar.keycloak.internal-url}") String baseUrl,
                                 @Value("${hospital-ar.keycloak.realm}") String realm,
                                 @Value("${hospital-ar.keycloak.admin-client-id}") String clientId,
-                                @Value("${hospital-ar.keycloak.admin-client-secret}") String clientSecret) {
+                                @Value("${hospital-ar.keycloak.admin-client-secret}") String clientSecret,
+                                @Value("${hospital-ar.security.local-mode:false}") boolean localMode) {
         this.http = builder.baseUrl(baseUrl).build();
         this.realm = realm;
         this.clientId = clientId;
         this.clientSecret = clientSecret;
+        this.localMode = localMode;
     }
 
     public String create(String username, String displayName, String initialPassword, Set<Role> roles) {
+        if (localMode) return "local-" + UUID.randomUUID();
         try {
             Map<String, Object> user = new LinkedHashMap<>();
             user.put("username", username);
@@ -61,6 +66,7 @@ public class KeycloakAdminService {
     }
 
     public void update(String subject, String username, String displayName, boolean enabled, Set<Role> roles) {
+        if (localMode) return;
         try {
             http.put().uri("/admin/realms/{realm}/users/{subject}", realm, subject)
                     .header(HttpHeaders.AUTHORIZATION, bearer())

@@ -4,6 +4,7 @@ import com.hospitalar.backend.repository.UserAccountRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
@@ -34,6 +35,7 @@ import java.util.stream.Collectors;
 
 @Configuration
 @EnableMethodSecurity
+@Profile("!local")
 public class SecurityConfig {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http,
