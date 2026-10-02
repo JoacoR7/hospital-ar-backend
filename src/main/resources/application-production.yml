@@ -1,0 +1,20 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/hospitalar}
+    username: ${DB_USER:hospitalar}
+    password: ${DB_PASSWORD:hospitalar_dev_only}
+  flyway:
+    enabled: true
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8081/realms/hospital-ar}
+          jwk-set-uri: ${OIDC_JWK_SET_URI:http://localhost:8081/realms/hospital-ar/protocol/openid-connect/certs}
+
+hospital-ar:
+  security:
+    local-mode: false
