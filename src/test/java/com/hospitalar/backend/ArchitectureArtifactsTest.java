@@ -18,8 +18,8 @@ class ArchitectureArtifactsTest {
     @Test
     void composeAndOpenApiAreValidYamlDocuments() throws Exception {
         Yaml yaml = new Yaml();
-        try (Reader compose = Files.newBufferedReader(ROOT.resolve("infrastructure/compose.yaml"));
-             Reader contract = Files.newBufferedReader(ROOT.resolve("contracts/openapi/hospital-ar-v1.yaml"))) {
+        try (Reader compose = Files.newBufferedReader(ROOT.resolve("hospital-ar-infrastructure/compose.yaml"));
+             Reader contract = Files.newBufferedReader(ROOT.resolve("hospital-ar-docs/contracts/openapi/hospital-ar-v1.yaml"))) {
             Map<?, ?> composeDocument = yaml.load(compose);
             Map<?, ?> contractDocument = yaml.load(contract);
             assertThat(composeDocument.containsKey("services")).isTrue();
@@ -31,7 +31,8 @@ class ArchitectureArtifactsTest {
 
     @Test
     void keycloakRealmContainsRolesClientsAndOnlyFictitiousDemoUsers() throws Exception {
-        JsonNode realm = new ObjectMapper().readTree(ROOT.resolve("infrastructure/keycloak/realm-hospital-ar.json").toFile());
+        JsonNode realm = new ObjectMapper().readTree(
+                ROOT.resolve("hospital-ar-infrastructure/keycloak/realm-hospital-ar.json").toFile());
         assertThat(realm.path("realm").asText()).isEqualTo("hospital-ar");
         assertThat(realm.path("roles").path("realm").toString()).contains("ROOT", "MEDICO");
         assertThat(realm.path("clients").toString()).contains("hospital-ar-web", "hospital-ar-mobile", "hospital-ar-backend-admin");
