@@ -39,7 +39,7 @@ public class HospitalService {
         this.qrIds = qrIds; this.currentUsers = currentUsers; this.audit = audit;
     }
 
-    public Page<ApiModels.BedResponse> listBeds(Pageable pageable) { return beds.findAll(pageable).map(this::bedDto); }
+    public Page<ApiModels.BedResponse> listBeds(Pageable pageable) { return beds.findByEliminadoFalse(pageable).map(this::bedDto); }
     public ApiModels.BedResponse getBed(UUID id) { return bedDto(requireBed(id)); }
 
     @Transactional
@@ -55,7 +55,7 @@ public class HospitalService {
         Bed bed = requireBed(id);
         requireVersion(bed.getVersion(), request.version());
         BedStatus requested = request.status() == null ? bed.getStatus() : request.status();
-        boolean hasAssignment = assignments.findByBedIdAndEndedAtIsNull(id).isPresent();
+        boolean hasAssignment = assignments.findByBedIdAndEndedAtIsNullAndEliminadoFalse(id).isPresent();
         if (hasAssignment && requested != BedStatus.OCCUPIED)
             throw new DomainException(HttpStatus.UNPROCESSABLE_ENTITY, "BED_HAS_ACTIVE_ASSIGNMENT", "La cama tiene una asignación activa");
         if (!hasAssignment && requested == BedStatus.OCCUPIED)
@@ -82,7 +82,17 @@ public class HospitalService {
         return qrDto(bed);
     }
 
-    public Page<ApiModels.PatientResponse> listPatients(Pageable pageable) { return patients.findAll(pageable).map(this::patientDto); }
+    @Transactional
+    public void deleteBed(UUID id, long version, Authentication auth) {
+        Bed bed = requireBed(id);
+        requireVersion(bed.getVersion(), version);
+        if (assignments.findByBedIdAndEndedAtIsNullAndEliminadoFalse(id).isPresent())
+            throw new DomainException(HttpStatus.CONFLICT, "BED_HAS_ACTIVE_ASSIGNMENT", "Finalice la asignación antes de eliminar la cama");
+        bed.markEliminado();
+        audit.record(currentUsers.require(auth), "BED_DELETED", "BED", id, Map.of("visibleCode", bed.getVisibleCode()));
+    }
+
+    public Page<ApiModels.PatientResponse> listPatients(Pageable pageable) { return patients.findByEliminadoFalse(pageable).map(this::patientDto); }
     public ApiModels.PatientResponse getPatient(UUID id) { return patientDto(requirePatient(id)); }
 
     @Transactional
@@ -104,6 +114,16 @@ public class HospitalService {
         audit.record(currentUsers.require(auth), "PATIENT_UPDATED", "PATIENT", id,
                 Map.of("fields", List.of("administrative", "clinical"), "clinicalValues", "REDACTED"));
         return patientDto(patient);
+    }
+
+    @Transactional
+    public void deletePatient(UUID id, long version, Authentication auth) {
+        Patient patient = requirePatient(id);
+        requireVersion(patient.getVersion(), version);
+        if (assignments.findByPatientIdAndEndedAtIsNullAndEliminadoFalse(id).isPresent())
+            throw new DomainException(HttpStatus.CONFLICT, "PATIENT_HAS_ACTIVE_ASSIGNMENT", "Finalice la asignación antes de eliminar el paciente");
+        patient.markEliminado();
+        audit.record(currentUsers.require(auth), "PATIENT_DELETED", "PATIENT", id, Map.of("clinicalValues", "REDACTED"));
     }
 
     @Transactional
@@ -130,7 +150,7 @@ public class HospitalService {
 
     @Transactional
     public ApiModels.AssignmentResponse endAssignment(UUID id, ApiModels.EndAssignmentRequest r, Authentication auth) {
-        BedAssignment assignment = assignments.findById(id).orElseThrow(() -> notFound("Asignación"));
+        BedAssignment assignment = assignments.findByIdAndEliminadoFalse(id).orElseThrow(() -> notFound("Asignación"));
         requireVersion(assignment.getVersion(), r.assignmentVersion());
         if (assignment.getEndedAt() != null)
             throw new DomainException(HttpStatus.CONFLICT, "ASSIGNMENT_ALREADY_ENDED", "La asignación ya finalizó");
@@ -141,19 +161,33 @@ public class HospitalService {
         return assignmentDto(assignment);
     }
 
+    @Transactional
+    public void deleteAssignment(UUID id, long version, Authentication auth) {
+        BedAssignment assignment = assignments.findByIdAndEliminadoFalse(id).orElseThrow(() -> notFound("Asignación"));
+        requireVersion(assignment.getVersion(), version);
+        UserAccount actor = currentUsers.require(auth);
+        boolean wasActive = assignment.getEndedAt() == null;
+        if (wasActive) {
+            assignment.end(actor.getId(), "Eliminada desde administración web");
+            assignment.getBed().markAvailable();
+        }
+        assignment.markEliminado();
+        audit.record(actor, "BED_ASSIGNMENT_DELETED", "BED_ASSIGNMENT", id, Map.of("endedActiveAssignment", wasActive));
+    }
+
     public List<ApiModels.AssignmentResponse> assignmentHistory(UUID bedId) {
         requireBed(bedId);
-        return assignments.findByBedIdOrderByStartedAtDesc(bedId).stream().map(this::assignmentDto).toList();
+        return assignments.findByBedIdAndEliminadoFalseOrderByStartedAtDesc(bedId).stream().map(this::assignmentDto).toList();
     }
 
     @Transactional
     public ApiModels.QrScanResponse scan(ApiModels.QrScanRequest request, Authentication auth) {
         UserAccount actor = currentUsers.require(auth);
-        Bed bed = beds.findByQrPublicId(qrIds.extract(request.qrPublicId())).orElseThrow(() ->
+        Bed bed = beds.findByQrPublicIdAndEliminadoFalse(qrIds.extract(request.qrPublicId())).orElseThrow(() ->
                 new DomainException(HttpStatus.NOT_FOUND, "QR_NOT_FOUND", "Identificador QR inválido"));
         if (bed.getStatus() == BedStatus.DISABLED)
             throw new DomainException(HttpStatus.NOT_FOUND, "QR_NOT_FOUND", "Identificador QR inválido");
-        BedAssignment assignment = assignments.findByBedIdAndEndedAtIsNull(bed.getId()).orElse(null);
+        BedAssignment assignment = assignments.findByBedIdAndEndedAtIsNullAndEliminadoFalse(bed.getId()).orElse(null);
         String outcome = assignment != null ? "OCCUPIED" : bed.getStatus().name();
         ApiModels.ScanPatient patient = assignment == null ? null : scanPatient(assignment.getPatient());
         boolean root = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ROOT"));
@@ -176,8 +210,8 @@ public class HospitalService {
                 p.getCurrentTreatment(), p.getIndications(), p.getPositiveStudies(), p.getUpdatedAt());
     }
 
-    private Bed requireBed(UUID id) { return beds.findById(id).orElseThrow(() -> notFound("Cama")); }
-    private Patient requirePatient(UUID id) { return patients.findById(id).orElseThrow(() -> notFound("Paciente")); }
+    private Bed requireBed(UUID id) { return beds.findByIdAndEliminadoFalse(id).orElseThrow(() -> notFound("Cama")); }
+    private Patient requirePatient(UUID id) { return patients.findByIdAndEliminadoFalse(id).orElseThrow(() -> notFound("Paciente")); }
     private DomainException notFound(String type) { return new DomainException(HttpStatus.NOT_FOUND, "NOT_FOUND", type + " no encontrado"); }
     private void requireVersion(long actual, Long supplied) {
         if (supplied == null || actual != supplied)

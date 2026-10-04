@@ -39,7 +39,7 @@ public class UserAdministrationService {
     @Transactional
     public ApiModels.UserResponse update(UUID id, ApiModels.UpdateUserRequest request, Authentication authentication) {
         UserAccount actor = currentUsers.require(authentication);
-        UserAccount target = users.findById(id).orElseThrow(() ->
+        UserAccount target = users.findByIdAndEliminadoFalse(id).orElseThrow(() ->
                 new DomainException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Usuario no encontrado"));
         if (target.getVersion() != request.version())
             throw new DomainException(HttpStatus.CONFLICT, "STALE_VERSION", "El usuario fue modificado; recargue antes de continuar");
@@ -51,6 +51,21 @@ public class UserAdministrationService {
         audit.record(actor, "USER_UPDATED", "USER", target.getId(),
                 Map.of("enabled", request.enabled(), "roles", roles));
         return dto(target);
+    }
+
+    @Transactional
+    public void delete(UUID id, long version, Authentication authentication) {
+        UserAccount actor = currentUsers.require(authentication);
+        UserAccount target = users.findByIdAndEliminadoFalse(id).orElseThrow(() ->
+                new DomainException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Usuario no encontrado"));
+        if (target.getVersion() != version)
+            throw new DomainException(HttpStatus.CONFLICT, "STALE_VERSION", "El usuario fue modificado; recargue antes de continuar");
+        if (target.getId().equals(actor.getId()))
+            throw new DomainException(HttpStatus.UNPROCESSABLE_ENTITY, "SELF_LOCKOUT", "No puede eliminar su propio usuario");
+        keycloak.update(target.getExternalSubject(), target.getUsername(), target.getDisplayName(), false, target.getRoles());
+        target.administer(target.getDisplayName(), false, target.getRoles());
+        target.markEliminado();
+        audit.record(actor, "USER_DELETED", "USER", id, Map.of("username", target.getUsername()));
     }
 
     public static ApiModels.UserResponse dto(UserAccount user) {

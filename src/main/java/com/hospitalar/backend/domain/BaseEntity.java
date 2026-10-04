@@ -27,6 +27,9 @@ public abstract class BaseEntity {
     @Column(nullable = false)
     private Instant updatedAt;
 
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean eliminado = false;
+
     @PrePersist
     void createTimestamps() {
         createdAt = Instant.now();
@@ -42,4 +45,6 @@ public abstract class BaseEntity {
     public long getVersion() { return version; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
+    public boolean isEliminado() { return eliminado; }
+    public void markEliminado() { eliminado = true; }
 }

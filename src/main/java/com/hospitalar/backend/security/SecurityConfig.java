@@ -66,7 +66,7 @@ public class SecurityConfig {
             }
             users.findByExternalSubject(jwt.getSubject()).ifPresent(user -> {
                 roleNames.clear();
-                if (user.isEnabled()) roleNames.addAll(user.getRoles().stream().map(Enum::name).collect(Collectors.toSet()));
+                if (user.isEnabled() && !user.isEliminado()) roleNames.addAll(user.getRoles().stream().map(Enum::name).collect(Collectors.toSet()));
             });
             roleNames.stream().map(role -> new SimpleGrantedAuthority("ROLE_" + role)).forEach(authorities::add);
             return new JwtAuthenticationToken(jwt, authorities, jwt.getClaimAsString("preferred_username"));
