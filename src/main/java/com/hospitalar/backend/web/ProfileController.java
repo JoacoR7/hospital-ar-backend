@@ -12,11 +12,14 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.LinkedHashSet;
@@ -46,7 +49,7 @@ public class ProfileController {
     @GetMapping("/users")
     @PreAuthorize("hasRole('ROOT')")
     public Page<ApiModels.UserResponse> users(Pageable pageable) {
-        return users.findAll(pageable).map(UserAdministrationService::dto);
+        return users.findByEliminadoFalse(pageable).map(UserAdministrationService::dto);
     }
 
     @PostMapping("/users")
@@ -62,6 +65,13 @@ public class ProfileController {
                                              @Valid @RequestBody ApiModels.UpdateUserRequest request,
                                              Authentication auth) {
         return userAdministration.update(id, request, auth);
+    }
+
+    @DeleteMapping("/users/{id}")
+    @PreAuthorize("hasRole('ROOT')")
+    public ResponseEntity<Void> deleteUser(@PathVariable java.util.UUID id, @RequestParam long version, Authentication auth) {
+        userAdministration.delete(id, version, auth);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/audit-events")

@@ -33,7 +33,7 @@ public class CurrentUserService {
         UserAccount user = users.findByExternalSubject(subject).orElse(null);
         if (user == null) user = new UserAccount(subject, username, displayName, roles);
         else {
-            if (!user.isEnabled())
+            if (!user.isEnabled() || user.isEliminado())
                 throw new DomainException(org.springframework.http.HttpStatus.FORBIDDEN, "USER_DISABLED", "Usuario deshabilitado");
             user.synchronizeProfile(username, displayName);
         }
@@ -45,6 +45,8 @@ public class CurrentUserService {
                                            boolean enabled, Set<Role> roles) {
         UserAccount user = users.findByExternalSubject(subject)
                 .orElseGet(() -> new UserAccount(subject, username, displayName, roles));
+        if (user.isEliminado())
+            throw new DomainException(org.springframework.http.HttpStatus.CONFLICT, "USER_DELETED", "El usuario fue eliminado");
         user.synchronize(username, displayName, roles);
         user.administer(displayName, enabled, roles);
         return users.save(user);

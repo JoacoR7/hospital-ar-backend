@@ -8,7 +8,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface BedAssignmentRepository extends JpaRepository<BedAssignment, UUID> {
-    Optional<BedAssignment> findByBedIdAndEndedAtIsNull(UUID bedId);
-    Optional<BedAssignment> findByPatientIdAndEndedAtIsNull(UUID patientId);
-    List<BedAssignment> findByBedIdOrderByStartedAtDesc(UUID bedId);
+    Optional<BedAssignment> findByIdAndEliminadoFalse(UUID id);
+    Optional<BedAssignment> findByBedIdAndEndedAtIsNullAndEliminadoFalse(UUID bedId);
+    Optional<BedAssignment> findByPatientIdAndEndedAtIsNullAndEliminadoFalse(UUID patientId);
+    List<BedAssignment> findByBedIdAndEliminadoFalseOrderByStartedAtDesc(UUID bedId);
 }
