@@ -60,7 +60,7 @@ public class LocalSecurityConfig {
                     .header("alg", "none")
                     .subject("local-root")
                     .claim("preferred_username", "local.root")
-                    .claim("name", "Usuario local")
+                    .claim("name", "Administrador")
                     .build();
             JwtAuthenticationToken authentication = new JwtAuthenticationToken(jwt, List.of(
                     new SimpleGrantedAuthority("ROLE_ROOT"),

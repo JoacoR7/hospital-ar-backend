@@ -41,20 +41,20 @@ public class LocalDemoData implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         UserAccount root = users.findByExternalSubject("local-root")
                 .orElseGet(() -> users.save(new UserAccount(
-                        "local-root", "local.root", "Usuario local", Set.of(Role.ROOT, Role.MEDICO))));
+                        "local-root", "local.root", "Administrador", Set.of(Role.ROOT, Role.MEDICO))));
 
         if (beds.existsByVisibleCode("BED-22")) return;
 
         Bed bed = beds.save(new Bed("BED-22", "Clínica médica", "Habitación 22", "demo-bed-22"));
         Patient patient = patients.save(new Patient(
-                "DEMO-001", "Ana", "Pérez", LocalDate.of(1982, 5, 14), "F",
-                "Paciente ficticia para la demostración de Hospital AR.",
+                "HC-001", "Ana", "Pérez", LocalDate.of(1982, 5, 14), "F",
+                "Control y seguimiento clínico.",
                 List.of("Hipertensión controlada"),
                 Map.of("heartRate", "76 lpm", "bloodPressure", "120/80 mmHg",
                         "temperature", "36.7 °C", "oxygenSaturation", "98 %",
                         "respiratoryRate", "16 rpm"),
                 List.of("Evolución estable"),
-                List.of("Tratamiento demostrativo"),
+                List.of("Seguimiento clínico"),
                 List.of("Control de signos vitales"),
                 List.of("Sin estudios positivos pendientes")));
         assignments.save(new BedAssignment(bed, patient, root.getId()));
