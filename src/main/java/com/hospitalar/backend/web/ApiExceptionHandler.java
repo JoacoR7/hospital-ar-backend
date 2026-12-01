@@ -17,6 +17,21 @@ import java.util.UUID;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
+    @ExceptionHandler({org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
+        org.springframework.web.bind.MissingServletRequestParameterException.class,
+        org.springframework.web.multipart.support.MissingServletRequestPartException.class})
+    ProblemDetail invalidParameter(Exception ex,HttpServletRequest request) {
+        return problem(HttpStatus.BAD_REQUEST,"INVALID_PARAMETER","Falta un parámetro o su formato no es válido",request);
+    }
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    ProblemDetail uploadTooLarge(Exception ex,HttpServletRequest request) {
+        return problem(HttpStatus.PAYLOAD_TOO_LARGE,"FILE_TOO_LARGE","El archivo supera los 10 MB",request);
+    }
+
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    ProblemDetail forbidden(Exception ex,HttpServletRequest request) {
+        return problem(HttpStatus.FORBIDDEN,"ACCESS_DENIED","No tiene permiso para realizar esta operación",request);
+    }
     @ExceptionHandler(DomainException.class)
     ProblemDetail domain(DomainException ex, HttpServletRequest request) {
         return problem(ex.getStatus(), ex.getCode(), ex.getMessage(), request);

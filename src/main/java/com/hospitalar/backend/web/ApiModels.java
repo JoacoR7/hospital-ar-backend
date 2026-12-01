@@ -58,7 +58,7 @@ public final class ApiModels {
     public record ScanPatient(String displayName, int age, String sex, String admissionReason,
                               List<String> baseConditions, Map<String, String> vitalSigns,
                               List<String> dailyEvolution, List<String> currentTreatment,
-                              List<String> indications, List<String> positiveStudies, Instant clinicalUpdatedAt) {}
+                              List<String> indications, List<String> positiveStudies, Instant clinicalUpdatedAt, UUID patientId) {}
     public record BedAdmin(UUID bedId, long version, int qrVersion, Instant qrRotatedAt) {}
     public record PatientAdmin(UUID patientId, String fictionalDocument, LocalDate birthDate,
                                boolean active, long version) {}

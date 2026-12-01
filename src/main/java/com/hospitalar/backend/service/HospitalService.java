@@ -207,7 +207,7 @@ public class HospitalService {
         int age = Period.between(p.getBirthDate(), LocalDate.now()).getYears();
         return new ApiModels.ScanPatient(p.getGivenName() + " " + p.getFamilyName(), age, p.getSex(),
                 p.getAdmissionReason(), p.getBaseConditions(), p.getVitalSigns(), p.getDailyEvolution(),
-                p.getCurrentTreatment(), p.getIndications(), p.getPositiveStudies(), p.getUpdatedAt());
+                p.getCurrentTreatment(), p.getIndications(), p.getPositiveStudies(), p.getUpdatedAt(), p.getId());
     }
 
     private Bed requireBed(UUID id) { return beds.findByIdAndEliminadoFalse(id).orElseThrow(() -> notFound("Cama")); }

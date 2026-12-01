@@ -42,6 +42,7 @@ public class ProfileController {
     public ApiModels.MeResponse me(Authentication auth) {
         UserAccount user = currentUsers.require(auth);
         Set<String> permissions = new LinkedHashSet<>(Set.of("BED_READ", "QR_READ", "PATIENT_WRITE", "ASSIGNMENT_WRITE", "QR_SCAN"));
+        permissions.addAll(Set.of("CLINICAL_HISTORY_READ","CLINICAL_HISTORY_WRITE","PATIENT_DOCUMENT_READ","PATIENT_DOCUMENT_WRITE","CLINICAL_HISTORY_EXPORT"));
         if (user.getRoles().contains(Role.ROOT)) permissions.addAll(Set.of("BED_WRITE", "QR_ROTATE", "USER_ADMIN", "AUDIT_READ"));
         return new ApiModels.MeResponse(user.getId(), user.getUsername(), user.getDisplayName(), user.getRoles(), permissions);
     }
