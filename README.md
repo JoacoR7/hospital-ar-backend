@@ -22,7 +22,33 @@ No requiere Docker, PostgreSQL ni Keycloak. Por defecto se activa el perfil `loc
 mvn spring-boot:run
 ```
 
-Comprobar el servidor en `http://localhost:8080/actuator/health`. La cama demo es `BED-22` y su identificador QR es `demo-bed-22`.
+Comprobar el servidor en `http://localhost:8080/actuator/health`.
+
+### Datos iniciales
+
+Si la base está vacía, `LocalDataInitializer` carga 10 camas, 8 pacientes ficticios, asignaciones, historia clínica y archivos adjuntos. Si ya hay camas o pacientes no modifica nada, por lo que los cambios se conservan entre reinicios.
+
+| Cama | Contenido del QR | Estado inicial |
+|---|---|---|
+| `BED-22` | `hospitalar://bed/demo-bed-22` | Ana Pérez |
+| `BED-23` | `hospitalar://bed/demo-bed-23` | Martín Gómez |
+| `BED-24` | `hospitalar://bed/demo-bed-24` | Disponible, con una internación finalizada |
+| `BED-101` | `hospitalar://bed/demo-bed-101` | Roberto Díaz |
+| `BED-102` | `hospitalar://bed/demo-bed-102` | Elena Torres |
+| `BED-103` | `hospitalar://bed/demo-bed-103` | Disponible |
+| `BED-201` | `hospitalar://bed/demo-bed-201` | Lucía Fernández |
+| `BED-202` | `hospitalar://bed/demo-bed-202` | Fuera de servicio |
+| `BED-301` | `hospitalar://bed/demo-bed-301` | Joaquín Ruiz |
+| `BED-302` | `hospitalar://bed/demo-bed-302` | Deshabilitada (el QR responde 404) |
+
+Sofía Herrera y Tomás Acosta quedan sin cama para asignarlos en vivo. Los QR son fijos y sólo existen en el perfil `local`: se pueden imprimir una vez y siguen sirviendo aunque se recree la base, salvo que se roten desde el panel.
+
+Para volver a los datos iniciales, detener el backend, borrar la base y arrancar con `clean` (evita clases de versiones anteriores en `target/`):
+
+```powershell
+Remove-Item data/hospitalar.mv.db
+mvn clean spring-boot:run
+```
 
 Para volver al modo PostgreSQL + Keycloak, activar explícitamente el perfil `production` y configurar las variables de entorno correspondientes.
 
