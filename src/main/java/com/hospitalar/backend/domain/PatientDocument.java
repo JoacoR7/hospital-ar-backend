@@ -28,5 +28,6 @@ public class PatientDocument extends BaseEntity {
     }
     public String getFileName() { return fileName; }
     public String getMediaType() { return mediaType; }
+    public DocumentCategory getCategory() { return category; }
     public byte[] getContent() { return content.clone(); }
 }

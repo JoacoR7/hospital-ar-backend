@@ -1,5 +1,7 @@
 package com.hospitalar.backend.service;
 
+import com.hospitalar.backend.security.ClinicalAccess;
+import org.springframework.security.access.AccessDeniedException;
 import com.hospitalar.backend.domain.*;
 import com.hospitalar.backend.repository.*;
 import com.hospitalar.backend.web.PatientRecordModels;
@@ -28,17 +30,20 @@ public class PatientRecordService {
     @Transactional
     public PatientRecordModels.Record record(UUID patientId,Authentication auth) {
         Patient p=requirePatient(patientId);
+        boolean full=ClinicalAccess.isFull(auth);
         var result=new PatientRecordModels.Record(p.getId(),p.getGivenName()+" "+p.getFamilyName(),p.getFictionalDocument(),
             p.getBirthDate().toString(),p.getSex(),p.getAdmissionReason(),p.getBaseConditions(),p.getVitalSigns(),
-            p.getDailyEvolution(),p.getCurrentTreatment(),p.getIndications(),p.getPositiveStudies(),p.getUpdatedAt(),
-            history.findByPatient_IdAndEliminadoFalseOrderByOccurredAtDescCreatedAtDesc(patientId).stream().map(this::entry).toList(),list(patientId));
+            p.getDailyEvolution(),p.getCurrentTreatment(),p.getIndications(),full ? p.getPositiveStudies() : null,p.getUpdatedAt(),
+            history.findByPatient_IdAndEliminadoFalseOrderByOccurredAtDescCreatedAtDesc(patientId).stream()
+                .filter(e -> full || e.getEntryType()==HistoryEntryType.NURSING).map(this::entry).toList(),list(patientId,auth),p.getVersion());
         audit.record(users.require(auth),"CLINICAL_HISTORY_READ","PATIENT",patientId,Map.of());
         return result;
     }
     @Transactional(readOnly=true)
-    public List<PatientRecordModels.Document> list(UUID patientId) {
+    public List<PatientRecordModels.Document> list(UUID patientId,Authentication auth) {
         requirePatient(patientId);
-        return documents.findByPatient_IdAndEliminadoFalseOrderByCreatedAtDesc(patientId).stream().map(d ->
+        return documents.findByPatient_IdAndEliminadoFalseOrderByCreatedAtDesc(patientId).stream()
+            .filter(d -> visible(d.getCategory(),auth)).map(d ->
             new PatientRecordModels.Document(d.getId(),d.getFileName(),d.getMediaType(),d.getSizeBytes(),d.getCategory(),
                 d.getDescription(),d.getCreatedAt(),d.getUploadedByName())).toList();
     }
@@ -58,13 +63,14 @@ public class PatientRecordService {
             actor.getId(),actor.getDisplayName(),bytes));
         audit.record(actor,"PATIENT_DOCUMENT_UPLOADED","PATIENT_DOCUMENT",saved.getId(),
             Map.of("patientId",patientId,"sizeBytes",bytes.length,"category",category.name()));
-        return list(patientId).stream().filter(d -> d.id().equals(saved.getId())).findFirst().orElseThrow();
+        return list(patientId,auth).stream().filter(d -> d.id().equals(saved.getId())).findFirst().orElseThrow();
     }
     @Transactional
     public PatientRecordModels.Content content(UUID patientId,UUID documentId,Authentication auth) {
         requirePatient(patientId);
         PatientDocument d=documents.findByIdAndPatient_IdAndEliminadoFalse(documentId,patientId)
             .orElseThrow(() -> error(HttpStatus.NOT_FOUND,"DOCUMENT_NOT_FOUND","Archivo no encontrado para este paciente"));
+        if(!visible(d.getCategory(),auth)) throw new AccessDeniedException("Categoría no autorizada");
         audit.record(users.require(auth),"PATIENT_DOCUMENT_READ","PATIENT_DOCUMENT",documentId,Map.of("patientId",patientId));
         return new PatientRecordModels.Content(d.getFileName(),d.getMediaType(),d.getContent());
     }
@@ -72,12 +78,17 @@ public class PatientRecordService {
     public PatientRecordModels.HistoryEntry addEntry(UUID patientId,PatientRecordModels.HistoryRequest request,Authentication auth) {
         Patient p=requirePatient(patientId); UserAccount actor=users.require(auth);
         ClinicalHistoryEntry saved=history.saveAndFlush(new ClinicalHistoryEntry(p,request.title().trim(),request.body().trim(),
-            request.occurredAt()==null ? Instant.now() : request.occurredAt(),actor.getId(),actor.getDisplayName()));
+            request.occurredAt()==null ? Instant.now() : request.occurredAt(),actor.getId(),actor.getDisplayName(),
+            ClinicalAccess.isFull(auth) ? HistoryEntryType.MEDICAL : HistoryEntryType.NURSING));
         audit.record(actor,"CLINICAL_HISTORY_ENTRY_ADDED","PATIENT",patientId,Map.of("entryId",saved.getId()));
         return entry(saved);
     }
     private PatientRecordModels.HistoryEntry entry(ClinicalHistoryEntry e) {
-        return new PatientRecordModels.HistoryEntry(e.getId(),e.getTitle(),e.getBody(),e.getOccurredAt(),e.getAuthorName(),e.getCreatedAt());
+        return new PatientRecordModels.HistoryEntry(e.getId(),e.getTitle(),e.getBody(),e.getOccurredAt(),e.getAuthorName(),e.getCreatedAt(),e.getEntryType());
+    }
+    /** Enfermería sólo accede a archivos generales; estudios e historia clínica son del equipo médico. */
+    private boolean visible(DocumentCategory category,Authentication auth) {
+        return category==DocumentCategory.OTHER || ClinicalAccess.isFull(auth);
     }
     private Patient requirePatient(UUID id) { return patients.findByIdAndEliminadoFalse(id)
         .orElseThrow(() -> error(HttpStatus.NOT_FOUND,"PATIENT_NOT_FOUND","Paciente no encontrado")); }

@@ -51,6 +51,7 @@ class LocalDataInitializerTest {
     @Autowired BedAssignmentRepository assignments;
     @Autowired ClinicalHistoryRepository history;
     @Autowired PatientDocumentRepository documents;
+    private String token;
     private final HttpClient client = HttpClient.newHttpClient();
 
     @Test
@@ -108,9 +109,19 @@ class LocalDataInitializerTest {
         return List.of(beds.count(), patients.count(), assignments.count(), history.count(), documents.count());
     }
 
+    private String token() throws Exception {
+        if (token == null) token = json.readTree(client.send(
+                HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/v1/auth/login"))
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString("{\"username\":\"medico.rivas\","
+                                + "\"password\":\"MedicoDemo-2026!\",\"client\":\"MOBILE\"}")).build(),
+                HttpResponse.BodyHandlers.ofString()).body()).get("accessToken").asText();
+        return token;
+    }
+
     private HttpResponse<String> scan(String qr) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/v1/qr-scans"))
-                .header("Content-Type", "application/json")
+                .header("Content-Type", "application/json").header("Authorization", "Bearer " + token())
                 .POST(HttpRequest.BodyPublishers.ofString("{\"qrPublicId\":\"hospitalar://bed/" + qr + "\"}"))
                 .build();
         return client.send(request, HttpResponse.BodyHandlers.ofString());

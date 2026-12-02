@@ -31,8 +31,16 @@ class PatientRecordIntegrationTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired PatientRecordController controller;
     final HttpClient client=HttpClient.newHttpClient();
+    private String token;
+    private String token() throws Exception {
+        if(token==null) token=json.readTree(client.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+"/api/v1/auth/login"))
+            .header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(
+                "{\"username\":\"root.demo\",\"password\":\"RootDemo-2026!\",\"client\":\"WEB\"}")).build(),
+            HttpResponse.BodyHandlers.ofByteArray()).body()).get("accessToken").asText();
+        return token;
+    }
     private HttpResponse<byte[]> call(String method,String path,byte[] bytes,String type) throws Exception {
-        var request=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+"/api/v1"+path)).timeout(java.time.Duration.ofSeconds(20));
+        var request=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+"/api/v1"+path)).timeout(java.time.Duration.ofSeconds(20)).header("Authorization","Bearer "+token());
         if(type!=null) request.header("Content-Type",type);
         return client.send(request.method(method,bytes==null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofByteArray(bytes)).build(),HttpResponse.BodyHandlers.ofByteArray());
     }
@@ -102,7 +110,7 @@ class PatientRecordIntegrationTest {
         var context=SecurityContextHolder.createEmptyContext();
         context.setAuthentication(new UsernamePasswordAuthenticationToken("viewer","unused",List.of(new SimpleGrantedAuthority("ROLE_OTHER"))));
         SecurityContextHolder.setContext(context);
-        try { assertThatThrownBy(() -> controller.list(UUID.randomUUID())).isInstanceOf(org.springframework.security.access.AccessDeniedException.class); }
+        try { assertThatThrownBy(() -> controller.list(UUID.randomUUID(),context.getAuthentication())).isInstanceOf(org.springframework.security.access.AccessDeniedException.class); }
         finally { SecurityContextHolder.clearContext(); }
     }
 }

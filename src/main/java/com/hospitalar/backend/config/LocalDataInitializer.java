@@ -5,6 +5,7 @@ import com.hospitalar.backend.domain.BedAssignment;
 import com.hospitalar.backend.domain.BedStatus;
 import com.hospitalar.backend.domain.ClinicalHistoryEntry;
 import com.hospitalar.backend.domain.DocumentCategory;
+import com.hospitalar.backend.domain.HistoryEntryType;
 import com.hospitalar.backend.domain.Patient;
 import com.hospitalar.backend.domain.PatientDocument;
 import com.hospitalar.backend.domain.Role;
@@ -15,6 +16,7 @@ import com.hospitalar.backend.repository.ClinicalHistoryRepository;
 import com.hospitalar.backend.repository.PatientDocumentRepository;
 import com.hospitalar.backend.repository.PatientRepository;
 import com.hospitalar.backend.repository.UserAccountRepository;
+import com.hospitalar.backend.service.LocalCredentials;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
@@ -33,17 +35,14 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Carga los datos ficticios del perfil local cuando la base está vacía. Una base con datos no se modifica.
+ * Carga los usuarios de prueba que falten y, si la base está vacía, los datos ficticios del perfil local.
  * Los identificadores QR son fijos para que los códigos impresos sirvan aunque se recree la base; son
  * predecibles, por lo que nunca deben usarse fuera de este perfil.
  */
 @Component
 @Profile("local")
 public class LocalDataInitializer implements ApplicationRunner {
-    private static final String RIVAS = "Dra. Laura Rivas";
-    private static final String MOLINA = "Dr. Pablo Molina";
-    private static final String SOSA = "Dra. Carla Sosa";
-    private static final String NURSING = "Enf. Diego Luna";
+    private static final String DOCTOR_PASSWORD = "MedicoDemo-2026!";
     private static final DateTimeFormatter DAY =
             DateTimeFormatter.ofPattern("dd/MM/yyyy").withZone(ZoneId.of("America/Argentina/Buenos_Aires"));
 
@@ -53,24 +52,29 @@ public class LocalDataInitializer implements ApplicationRunner {
     private final BedAssignmentRepository assignments;
     private final ClinicalHistoryRepository history;
     private final PatientDocumentRepository documents;
+    private final LocalCredentials credentials;
 
     public LocalDataInitializer(UserAccountRepository users, BedRepository beds, PatientRepository patients,
                                 BedAssignmentRepository assignments, ClinicalHistoryRepository history,
-                                PatientDocumentRepository documents) {
+                                PatientDocumentRepository documents, LocalCredentials credentials) {
         this.users = users;
         this.beds = beds;
         this.patients = patients;
         this.assignments = assignments;
         this.history = history;
         this.documents = documents;
+        this.credentials = credentials;
     }
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        UserAccount root = users.findByExternalSubject("local-root")
-                .orElseGet(() -> users.save(new UserAccount(
-                        "local-root", "local.root", "Administrador", Set.of(Role.ROOT, Role.MEDICO))));
+        UserAccount root = user("local-root", "root.demo", "Administrador", Role.ROOT, "RootDemo-2026!");
+        UserAccount rivas = user("local-rivas", "medico.rivas", "Dra. Laura Rivas", Role.MEDICO, DOCTOR_PASSWORD);
+        UserAccount molina = user("local-molina", "medico.molina", "Dr. Pablo Molina", Role.MEDICO, DOCTOR_PASSWORD);
+        UserAccount sosa = user("local-sosa", "medico.sosa", "Dra. Carla Sosa", Role.MEDICO, DOCTOR_PASSWORD);
+        UserAccount luna = user("local-luna", "enfermero.luna", "Enf. Diego Luna", Role.ENFERMERO,
+                "EnfermeroDemo-2026!");
         if (beds.count() > 0 || patients.count() > 0) return;
 
         Instant now = Instant.now();
@@ -85,16 +89,16 @@ public class LocalDataInitializer implements ApplicationRunner {
         Bed bed301 = bed("BED-301", "Traumatología", "301");
         status(bed("BED-302", "Traumatología", "302"), BedStatus.DISABLED);
 
-        anaPerez(bed22, root, now);
-        martinGomez(bed23, root, now);
-        robertoDiaz(bed101, root, now);
-        elenaTorres(bed102, root, now);
-        luciaFernandez(bed201, root, now);
-        joaquinRuiz(bed301, root, now);
+        anaPerez(bed22, rivas, luna, now);
+        martinGomez(bed23, molina, now);
+        robertoDiaz(bed101, sosa, now);
+        elenaTorres(bed102, sosa, luna, now);
+        luciaFernandez(bed201, molina, now);
+        joaquinRuiz(bed301, sosa, luna, now);
         patientsWithoutBed(bed24, root, now);
     }
 
-    private void anaPerez(Bed bed, UserAccount root, Instant now) {
+    private void anaPerez(Bed bed, UserAccount rivas, UserAccount luna, Instant now) {
         Patient patient = patient("HC-001", "Ana", "Pérez", LocalDate.of(1982, 5, 14), "Femenino",
                 "Crisis hipertensiva con cefalea intensa y visión borrosa. Ingresa para control y ajuste del tratamiento.",
                 List.of("Hipertensión arterial", "Diabetes tipo 2", "Alergia a la penicilina"),
@@ -109,18 +113,18 @@ public class LocalDataInitializer implements ApplicationRunner {
                         "Avisar si la presión supera 160/100 mmHg"),
                 List.of("Glucemia en ayunas elevada: 148 mg/dL", "Hemoglobina glicosilada elevada: 7.4 %",
                         "Electrocardiograma: ritmo sinusal, sin signos de isquemia"));
-        assign(bed, patient, root, daysAgo(now, 3));
-        entry(patient, root, RIVAS, daysAgo(now, 3), "Ingreso a clínica médica",
+        assign(bed, patient, rivas, daysAgo(now, 3));
+        entry(patient, rivas, daysAgo(now, 3), "Ingreso a clínica médica",
                 "Paciente que consulta por cefalea intensa y visión borrosa. Presión arterial 200/115 mmHg. "
                         + "Sin déficit neurológico. Se inicia tratamiento antihipertensivo y se solicita laboratorio.");
-        entry(patient, root, RIVAS, daysAgo(now, 2), "Resultado de laboratorio",
+        entry(patient, rivas, daysAgo(now, 2), "Resultado de laboratorio",
                 "Función renal conservada. Glucemia y hemoglobina glicosilada elevadas. Se ajusta metformina.");
-        entry(patient, root, NURSING, daysAgo(now, 1), "Control de enfermería",
+        entry(patient, luna, daysAgo(now, 1), "Control de enfermería",
                 "Acepta dieta y medicación. Se refuerzan pautas de automonitoreo de presión y glucemia.");
-        entry(patient, root, RIVAS, now.minus(Duration.ofHours(2)), "Evolución diaria",
+        entry(patient, rivas, now.minus(Duration.ofHours(2)), "Evolución diaria",
                 "Estable, sin síntomas. Si mantiene los valores actuales se evalúa el alta en 24 horas.");
         String date = DAY.format(daysAgo(now, 2));
-        document(patient, root, RIVAS, "laboratorio-ana-perez.pdf", "application/pdf", DocumentCategory.STUDY,
+        document(patient, rivas, "laboratorio-ana-perez.pdf", "application/pdf", DocumentCategory.STUDY,
                 "Laboratorio de ingreso", DemoDocuments.laboratory("Ana Pérez · HC-001", date, List.of(
                         new DemoDocuments.Result("Glucemia en ayunas", "148 mg/dL", "70 - 100 mg/dL"),
                         new DemoDocuments.Result("Hemoglobina glicosilada", "7.4 %", "Menor a 5.7 %"),
@@ -128,10 +132,10 @@ public class LocalDataInitializer implements ApplicationRunner {
                         new DemoDocuments.Result("Potasio", "4.2 mEq/L", "3.5 - 5.0 mEq/L"),
                         new DemoDocuments.Result("Hemoglobina", "13.4 g/dL", "12.0 - 16.0 g/dL")),
                         "Glucemia y hemoglobina glicosilada elevadas. Función renal conservada."));
-        document(patient, root, RIVAS, "ecg-ana-perez.png", "image/png", DocumentCategory.STUDY,
+        document(patient, rivas, "ecg-ana-perez.png", "image/png", DocumentCategory.STUDY,
                 "Electrocardiograma de control: ritmo sinusal",
                 DemoDocuments.electrocardiogram("Ana Pérez · HC-001", date, 76, false));
-        document(patient, root, NURSING, "pautas-de-cuidado.txt", "text/plain", DocumentCategory.OTHER,
+        document(patient, luna, "pautas-de-cuidado.txt", "text/plain", DocumentCategory.OTHER,
                 "Pautas de cuidado entregadas a la paciente", ("""
                         Pautas de cuidado - Ana Pérez (HC-001)
 
@@ -143,7 +147,7 @@ public class LocalDataInitializer implements ApplicationRunner {
                         """).getBytes(StandardCharsets.UTF_8));
     }
 
-    private void martinGomez(Bed bed, UserAccount root, Instant now) {
+    private void martinGomez(Bed bed, UserAccount molina, Instant now) {
         Patient patient = patient("HC-002", "Martín", "Gómez", LocalDate.of(1967, 11, 2), "Masculino",
                 "Neumonía adquirida en la comunidad con fiebre, tos productiva y dificultad respiratoria.",
                 List.of("EPOC moderada", "Extabaquista"),
@@ -156,12 +160,12 @@ public class LocalDataInitializer implements ApplicationRunner {
                         "Kinesioterapia respiratoria dos veces por día", "Hidratación oral abundante"),
                 List.of("Radiografía de tórax: consolidación basal derecha",
                         "Proteína C reactiva elevada: 124 mg/L", "Leucocitos elevados: 15.800 /mm³"));
-        assign(bed, patient, root, daysAgo(now, 2));
-        entry(patient, root, MOLINA, daysAgo(now, 2), "Ingreso por neumonía",
+        assign(bed, patient, molina, daysAgo(now, 2));
+        entry(patient, molina, daysAgo(now, 2), "Ingreso por neumonía",
                 "Fiebre de 48 horas y disnea. Rales en base derecha. Se inicia antibiótico y oxigenoterapia.");
-        entry(patient, root, MOLINA, now.minus(Duration.ofHours(4)), "Evolución diaria",
+        entry(patient, molina, now.minus(Duration.ofHours(4)), "Evolución diaria",
                 "Mejoría clínica. Continúa antibiótico intravenoso y se reduce el aporte de oxígeno.");
-        document(patient, root, MOLINA, "laboratorio-martin-gomez.pdf", "application/pdf", DocumentCategory.STUDY,
+        document(patient, molina, "laboratorio-martin-gomez.pdf", "application/pdf", DocumentCategory.STUDY,
                 "Laboratorio de ingreso", DemoDocuments.laboratory("Martín Gómez · HC-002", DAY.format(daysAgo(now, 2)),
                         List.of(new DemoDocuments.Result("Leucocitos", "15.800 /mm³", "4.000 - 10.000 /mm³"),
                                 new DemoDocuments.Result("Proteína C reactiva", "124 mg/L", "Menor a 5 mg/L"),
@@ -170,7 +174,7 @@ public class LocalDataInitializer implements ApplicationRunner {
                         "Parámetros inflamatorios elevados, compatibles con proceso infeccioso."));
     }
 
-    private void robertoDiaz(Bed bed, UserAccount root, Instant now) {
+    private void robertoDiaz(Bed bed, UserAccount sosa, Instant now) {
         Patient patient = patient("HC-003", "Roberto", "Díaz", LocalDate.of(1955, 3, 27), "Masculino",
                 "Fibrilación auricular de reciente comienzo con palpitaciones y cansancio de 24 horas de evolución.",
                 List.of("Hipertensión arterial", "Dislipemia", "Sobrepeso"),
@@ -181,17 +185,17 @@ public class LocalDataInitializer implements ApplicationRunner {
                 List.of("Monitoreo cardíaco continuo", "Reposo relativo", "Vigilar signos de sangrado",
                         "Ecocardiograma programado"),
                 List.of("Electrocardiograma: fibrilación auricular", "Colesterol LDL elevado: 158 mg/dL"));
-        assign(bed, patient, root, daysAgo(now, 1));
-        entry(patient, root, SOSA, daysAgo(now, 1), "Ingreso a cardiología",
+        assign(bed, patient, sosa, daysAgo(now, 1));
+        entry(patient, sosa, daysAgo(now, 1), "Ingreso a cardiología",
                 "Palpitaciones de 24 horas. ECG con fibrilación auricular. Se controla frecuencia y se anticoagula.");
-        entry(patient, root, SOSA, now.minus(Duration.ofHours(3)), "Evolución diaria",
+        entry(patient, sosa, now.minus(Duration.ofHours(3)), "Evolución diaria",
                 "Asintomático en reposo. Se aguarda ecocardiograma para definir la estrategia de control del ritmo.");
-        document(patient, root, SOSA, "ecg-roberto-diaz.png", "image/png", DocumentCategory.STUDY,
+        document(patient, sosa, "ecg-roberto-diaz.png", "image/png", DocumentCategory.STUDY,
                 "Electrocardiograma de ingreso: fibrilación auricular",
                 DemoDocuments.electrocardiogram("Roberto Díaz · HC-003", DAY.format(daysAgo(now, 1)), 104, true));
     }
 
-    private void elenaTorres(Bed bed, UserAccount root, Instant now) {
+    private void elenaTorres(Bed bed, UserAccount sosa, UserAccount luna, Instant now) {
         Patient patient = patient("HC-004", "Elena", "Torres", LocalDate.of(1948, 8, 19), "Femenino",
                 "Insuficiencia cardíaca descompensada con disnea progresiva y edemas en miembros inferiores.",
                 List.of("Insuficiencia cardíaca", "Enfermedad renal crónica", "Hipotiroidismo"),
@@ -205,14 +209,14 @@ public class LocalDataInitializer implements ApplicationRunner {
                         "Cabecera a 45 grados", "Control de función renal y potasio cada 24 horas"),
                 List.of("NT-proBNP elevado: 4.200 pg/mL", "Creatinina elevada: 1.6 mg/dL",
                         "Radiografía de tórax: redistribución de flujo"));
-        assign(bed, patient, root, daysAgo(now, 5));
-        entry(patient, root, SOSA, daysAgo(now, 5), "Ingreso a cardiología",
+        assign(bed, patient, sosa, daysAgo(now, 5));
+        entry(patient, sosa, daysAgo(now, 5), "Ingreso a cardiología",
                 "Disnea en reposo y edemas. Se inicia diurético intravenoso con control de función renal.");
-        entry(patient, root, SOSA, daysAgo(now, 2), "Ajuste de tratamiento",
+        entry(patient, sosa, daysAgo(now, 2), "Ajuste de tratamiento",
                 "Buena respuesta diurética. Función renal estable. Se mantiene el esquema actual.");
-        entry(patient, root, NURSING, now.minus(Duration.ofHours(5)), "Control de enfermería",
+        entry(patient, luna, now.minus(Duration.ofHours(5)), "Control de enfermería",
                 "Peso 68.4 kg. Diuresis conservada. Camina hasta el baño con asistencia.");
-        document(patient, root, SOSA, "laboratorio-elena-torres.pdf", "application/pdf", DocumentCategory.STUDY,
+        document(patient, sosa, "laboratorio-elena-torres.pdf", "application/pdf", DocumentCategory.STUDY,
                 "Laboratorio de control", DemoDocuments.laboratory("Elena Torres · HC-004", DAY.format(daysAgo(now, 2)),
                         List.of(new DemoDocuments.Result("NT-proBNP", "4.200 pg/mL", "Menor a 450 pg/mL"),
                                 new DemoDocuments.Result("Creatinina", "1.6 mg/dL", "0.6 - 1.1 mg/dL"),
@@ -221,7 +225,7 @@ public class LocalDataInitializer implements ApplicationRunner {
                         "Congestión en descenso. Función renal sin cambios respecto del ingreso."));
     }
 
-    private void luciaFernandez(Bed bed, UserAccount root, Instant now) {
+    private void luciaFernandez(Bed bed, UserAccount molina, Instant now) {
         Patient patient = patient("HC-005", "Lucía", "Fernández", LocalDate.of(1990, 1, 8), "Femenino",
                 "Sepsis de origen urinario. Requiere monitoreo continuo y antibiótico intravenoso.",
                 List.of("Litiasis renal"),
@@ -234,12 +238,12 @@ public class LocalDataInitializer implements ApplicationRunner {
                         "Repetir hemocultivos si hay fiebre"),
                 List.of("Urocultivo: Escherichia coli", "Lactato elevado: 2.6 mmol/L",
                         "Ecografía renal: dilatación leve derecha"));
-        assign(bed, patient, root, daysAgo(now, 2));
-        entry(patient, root, MOLINA, daysAgo(now, 2), "Ingreso a terapia intensiva",
+        assign(bed, patient, molina, daysAgo(now, 2));
+        entry(patient, molina, daysAgo(now, 2), "Ingreso a terapia intensiva",
                 "Hipotensión y fiebre. Se toman cultivos, se inicia antibiótico y reposición de volumen.");
-        entry(patient, root, MOLINA, now.minus(Duration.ofHours(1)), "Evolución diaria",
+        entry(patient, molina, now.minus(Duration.ofHours(1)), "Evolución diaria",
                 "Mejoría hemodinámica. Lactato en descenso. Continúa el antibiótico según el urocultivo.");
-        document(patient, root, MOLINA, "laboratorio-lucia-fernandez.pdf", "application/pdf", DocumentCategory.STUDY,
+        document(patient, molina, "laboratorio-lucia-fernandez.pdf", "application/pdf", DocumentCategory.STUDY,
                 "Laboratorio de terapia intensiva", DemoDocuments.laboratory("Lucía Fernández · HC-005",
                         DAY.format(daysAgo(now, 1)),
                         List.of(new DemoDocuments.Result("Lactato", "2.6 mmol/L", "0.5 - 2.0 mmol/L"),
@@ -249,7 +253,7 @@ public class LocalDataInitializer implements ApplicationRunner {
                         "Lactato en descenso. Continúa el control evolutivo."));
     }
 
-    private void joaquinRuiz(Bed bed, UserAccount root, Instant now) {
+    private void joaquinRuiz(Bed bed, UserAccount sosa, UserAccount luna, Instant now) {
         Patient patient = patient("HC-006", "Joaquín", "Ruiz", LocalDate.of(2001, 9, 12), "Masculino",
                 "Fractura de tibia izquierda por accidente en bicicleta. Cursa posoperatorio de osteosíntesis.",
                 List.of("Sin antecedentes patológicos relevantes"),
@@ -261,13 +265,13 @@ public class LocalDataInitializer implements ApplicationRunner {
                 List.of("Pierna elevada", "Sin apoyo del miembro izquierdo", "Control neurovascular cada 6 horas",
                         "Kinesioterapia motora"),
                 List.of("Radiografía: fractura diafisaria de tibia izquierda con material de osteosíntesis"));
-        assign(bed, patient, root, daysAgo(now, 1));
-        entry(patient, root, SOSA, daysAgo(now, 1), "Parte quirúrgico",
+        assign(bed, patient, sosa, daysAgo(now, 1));
+        entry(patient, sosa, daysAgo(now, 1), "Parte quirúrgico",
                 "Osteosíntesis de tibia izquierda sin complicaciones. Pasa a sala en buen estado general.");
-        entry(patient, root, NURSING, now.minus(Duration.ofHours(3)), "Control de enfermería",
+        entry(patient, luna, now.minus(Duration.ofHours(3)), "Control de enfermería",
                 "Herida limpia y seca. Pulsos presentes. Dolor controlado con analgesia indicada.");
-        document(patient, root, NURSING, "indicaciones-posoperatorias.txt", "text/plain",
-                DocumentCategory.CLINICAL_HISTORY, "Indicaciones posoperatorias", ("""
+        document(patient, luna, "indicaciones-posoperatorias.txt", "text/plain",
+                DocumentCategory.OTHER, "Indicaciones posoperatorias", ("""
                         Indicaciones posoperatorias - Joaquín Ruiz (HC-006)
 
                         - Mantener la pierna elevada en reposo.
@@ -320,19 +324,28 @@ public class LocalDataInitializer implements ApplicationRunner {
                 "oxygenSaturation", saturation, "respiratoryRate", respiratoryRate);
     }
 
-    private void assign(Bed bed, Patient patient, UserAccount root, Instant startedAt) {
+    private void assign(Bed bed, Patient patient, UserAccount doctor, Instant startedAt) {
         bed.markOccupied();
-        assignments.save(new BedAssignment(bed, patient, root.getId(), startedAt));
+        assignments.save(new BedAssignment(bed, patient, doctor.getId(), startedAt));
     }
 
-    private void entry(Patient patient, UserAccount root, String author, Instant date, String title, String body) {
-        history.save(new ClinicalHistoryEntry(patient, title, body, date, root.getId(), author));
+    private void entry(Patient patient, UserAccount author, Instant date, String title, String body) {
+        HistoryEntryType type = author.getRoles().contains(Role.ENFERMERO)
+                ? HistoryEntryType.NURSING : HistoryEntryType.MEDICAL;
+        history.save(new ClinicalHistoryEntry(patient, title, body, date, author.getId(), author.getDisplayName(), type));
     }
 
-    private void document(Patient patient, UserAccount root, String author, String name, String mediaType,
+    private void document(Patient patient, UserAccount author, String name, String mediaType,
                           DocumentCategory category, String description, byte[] content) {
-        documents.save(new PatientDocument(patient, name, mediaType, category, description, root.getId(), author,
-                content));
+        documents.save(new PatientDocument(patient, name, mediaType, category, description, author.getId(),
+                author.getDisplayName(), content));
+    }
+
+    private UserAccount user(String subject, String username, String displayName, Role role, String password) {
+        UserAccount user = users.findByExternalSubject(subject)
+                .orElseGet(() -> users.save(new UserAccount(subject, username, displayName, Set.of(role))));
+        if (!credentials.exists(subject)) credentials.save(subject, password);
+        return user;
     }
 
     private Instant daysAgo(Instant now, int days) {

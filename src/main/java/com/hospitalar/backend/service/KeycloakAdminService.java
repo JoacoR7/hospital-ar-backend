@@ -22,7 +22,7 @@ import java.util.UUID;
 
 @Service
 public class KeycloakAdminService {
-    private static final Set<String> MANAGED_ROLES = Set.of("ROOT", "MEDICO");
+    private static final Set<String> MANAGED_ROLES = Set.of("ROOT", "MEDICO", "ENFERMERO");
     private final RestClient http;
     private final String realm;
     private final String clientId;

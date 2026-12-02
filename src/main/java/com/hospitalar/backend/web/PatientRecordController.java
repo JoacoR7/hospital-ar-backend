@@ -13,7 +13,7 @@ import java.util.*;
 
 @RestController
 @RequestMapping("/api/v1/patients/{patientId}")
-@PreAuthorize("hasAnyRole('ROOT','MEDICO')")
+@PreAuthorize("hasAnyRole('ROOT','MEDICO','ENFERMERO')")
 public class PatientRecordController {
     private final PatientRecordService records;
     private final ClinicalHistoryPdf pdf;
@@ -25,8 +25,9 @@ public class PatientRecordController {
         return ResponseEntity.status(201).body(records.addEntry(patientId,body,auth));
     }
     @GetMapping("/documents")
-    public List<PatientRecordModels.Document> list(@PathVariable UUID patientId) { return records.list(patientId); }
+    public List<PatientRecordModels.Document> list(@PathVariable UUID patientId,Authentication auth) { return records.list(patientId,auth); }
     @PostMapping(value="/documents",consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAnyRole('ROOT','MEDICO')")
     public ResponseEntity<PatientRecordModels.Document> upload(@PathVariable UUID patientId,@RequestParam MultipartFile file,
         @RequestParam(defaultValue="OTHER") DocumentCategory category,@RequestParam(defaultValue="") String description,Authentication auth) {
         return ResponseEntity.status(201).body(records.upload(patientId,file,category,description,auth));
@@ -38,6 +39,7 @@ public class PatientRecordController {
         return binary(file.bytes(),file.mediaType(),file.fileName(),download);
     }
     @GetMapping(value="/clinical-history.pdf",produces=MediaType.APPLICATION_PDF_VALUE)
+    @PreAuthorize("hasAnyRole('ROOT','MEDICO')")
     public ResponseEntity<byte[]> pdf(@PathVariable UUID patientId,@RequestParam(defaultValue="false") boolean download,Authentication auth) {
         return binary(pdf.create(records.record(patientId,auth)),"application/pdf","historia-clinica-"+patientId+".pdf",download);
     }

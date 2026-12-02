@@ -13,13 +13,17 @@ public class ClinicalHistoryEntry extends BaseEntity {
     @Column(nullable=false) private Instant occurredAt;
     @Column(nullable=false) private UUID authorId;
     @Column(nullable=false,length=160) private String authorName;
+    @Enumerated(EnumType.STRING) @Column(nullable=false,columnDefinition="varchar(20) default 'MEDICAL'")
+    private HistoryEntryType entryType=HistoryEntryType.MEDICAL;
     protected ClinicalHistoryEntry() {}
-    public ClinicalHistoryEntry(Patient patient,String title,String body,Instant occurredAt,UUID authorId,String authorName) {
+    public ClinicalHistoryEntry(Patient patient,String title,String body,Instant occurredAt,UUID authorId,String authorName,
+                                HistoryEntryType entryType) {
         this.patient=patient; this.title=title; this.body=body; this.occurredAt=occurredAt;
-        this.authorId=authorId; this.authorName=authorName;
+        this.authorId=authorId; this.authorName=authorName; this.entryType=entryType;
     }
     public String getTitle() { return title; }
     public String getBody() { return body; }
     public Instant getOccurredAt() { return occurredAt; }
     public String getAuthorName() { return authorName; }
+    public HistoryEntryType getEntryType() { return entryType; }
 }
