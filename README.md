@@ -12,17 +12,41 @@ API REST de Hospital AR construida con Java 21 y Spring Boot. Gestiona camas, pa
 
 Los bytes se guardan en `patient_document.content` dentro de la base del servidor (`bytea` en PostgreSQL), junto con la asociación al paciente, categoría, tamaño, fecha y autor. No se guardan como una ruta a un archivo del servidor. Se admiten PDF, JPG, PNG y TXT UTF-8, hasta 10 MB. Las listas de adjuntos no cargan los binarios.
 
-Ambos roles clínicos (`ROOT`, `MEDICO`) pueden consultar y agregar entradas/adjuntos. La API rechaza archivos bajo otro paciente o un paciente eliminado y audita las lecturas y cargas sin registrar el contenido clínico. La migración PostgreSQL es `V3__patient_documents_and_clinical_history.sql`; el perfil local actualiza su H2 persistente al iniciar.
+`ROOT` y `MEDICO` consultan y agregan entradas y adjuntos, y exportan el PDF. `ENFERMERO` sólo lee y escribe notas de enfermería y ve los archivos de categoría `OTHER`. La API rechaza archivos bajo otro paciente o un paciente eliminado y audita las lecturas y cargas sin registrar el contenido clínico. La migración PostgreSQL es `V3__patient_documents_and_clinical_history.sql`; el perfil local actualiza su H2 persistente al iniciar.
 
 ## Ejecución local
 
-No requiere Docker, PostgreSQL ni Keycloak. Por defecto se activa el perfil `local`, que usa una base H2 persistente dentro de `data/`, un usuario ROOT local y datos ficticios de demostración.
+No requiere Docker, PostgreSQL ni Keycloak. Por defecto se activa el perfil `local`, que usa una base H2 persistente dentro de `data/`, usuarios de prueba con contraseña y datos ficticios de demostración.
 
 ```powershell
 mvn spring-boot:run
 ```
 
 Comprobar el servidor en `http://localhost:8080/actuator/health`.
+
+### Usuarios y perfiles
+
+En el perfil `local` el backend tiene su propio login (`POST /api/v1/auth/login`) y firma tokens válidos por 8 horas. La clave se genera en cada arranque, así que **reiniciar el backend cierra todas las sesiones**. Es sólo para la demo en una red privada; en `production` la identidad la maneja Keycloak y esa ruta no existe.
+
+| Usuario | Contraseña | Perfil | Web | App móvil |
+|---|---|---|---|---|
+| `root.demo` | `RootDemo-2026!` | Administrador (`ROOT`) | Sí | No |
+| `medico.rivas`, `medico.molina`, `medico.sosa` | `MedicoDemo-2026!` | Médico | Sí | Sí |
+| `enfermero.luna` | `EnfermeroDemo-2026!` | Enfermero | Sí | Sí |
+
+Los usuarios que falten se crean en cada arranque; los existentes no se modifican. Los que crea ROOT desde el panel usan la contraseña inicial cargada ahí.
+
+| | Médico | Enfermero |
+|---|---|---|
+| Datos del paciente, cama y motivo | Ve | Ve |
+| Patologías y alergias, tratamiento, indicaciones, evolución | Ve y edita | Ve |
+| Signos vitales | Ve y edita | Ve y edita (`PUT /patients/{id}/vital-signs`) |
+| Estudios positivos, laboratorios, ECG | Ve y edita | No ve |
+| Historia clínica | Ve todo y escribe | Ve y escribe sólo notas de enfermería |
+| Exportar PDF, adjuntar archivos, asignar camas | Sí | No |
+| Usuarios, auditoría, rotar QR | No (sólo ROOT) | No |
+
+El filtrado se hace en el backend: para enfermería `positiveStudies` no viaja en el JSON y los archivos de otras categorías responden 403.
 
 ### Datos iniciales
 
@@ -50,10 +74,14 @@ Remove-Item data/hospitalar.mv.db
 mvn clean spring-boot:run
 ```
 
+Una base creada antes de agregar el perfil Enfermero no admite el rol nuevo en H2; hay que recrearla de esta forma.
+
 Para volver al modo PostgreSQL + Keycloak, activar explícitamente el perfil `production` y configurar las variables de entorno correspondientes.
 
 ```powershell
 mvn "-Dspring-boot.run.profiles=production" spring-boot:run
 ```
+
+La migración `V4__nursing_role.sql` agrega `ENFERMERO` y el tipo de entrada de historia clínica.
 
 > Prototipo académico con datos ficticios. No usar con información clínica real.
