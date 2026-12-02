@@ -17,7 +17,7 @@ public class QrScanController {
     private final QrScanRateLimiter rateLimiter;
     public QrScanController(HospitalService hospital, QrScanRateLimiter rateLimiter) { this.hospital = hospital; this.rateLimiter = rateLimiter; }
     @PostMapping
-    @PreAuthorize("hasAnyRole('ROOT','MEDICO')")
+    @PreAuthorize("hasAnyRole('ROOT','MEDICO','ENFERMERO')")
     public ApiModels.QrScanResponse scan(@Valid @RequestBody ApiModels.QrScanRequest request, Authentication auth) {
         rateLimiter.requireAllowed(auth.getName());
         return hospital.scan(request, auth);
