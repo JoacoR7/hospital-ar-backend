@@ -67,6 +67,11 @@ public final class ApiModels {
                                  BedAdmin bedAdmin, PatientAdmin patientAdmin, AssignmentAdmin assignmentAdmin) {}
 
     public record QrMetadata(String payload, int version, Instant rotatedAt) {}
+    public enum LoginClient { WEB, MOBILE }
+    public record LoginRequest(@NotBlank @Size(max = 120) String username,
+                               @NotBlank @Size(max = 128) String password,
+                               @NotNull LoginClient client) {}
+    public record LoginResponse(String accessToken, Instant expiresAt) {}
     public record MeResponse(UUID userId, String username, String displayName, Set<Role> roles,
                              Set<String> permissions) {}
     public record CreateUserRequest(@NotBlank @Size(max = 120) String username,
