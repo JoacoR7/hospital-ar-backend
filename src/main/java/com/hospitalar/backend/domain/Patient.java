@@ -76,6 +76,8 @@ public class Patient extends BaseEntity {
         this.positiveStudies = List.copyOf(positiveStudies);
     }
 
+    public void updateVitalSigns(Map<String, String> vitalSigns) { this.vitalSigns = Map.copyOf(vitalSigns); }
+
     public String getFictionalDocument() { return fictionalDocument; }
     public String getGivenName() { return givenName; }
     public String getFamilyName() { return familyName; }
