@@ -10,6 +10,7 @@ import java.util.UUID;
 
 public interface UserAccountRepository extends JpaRepository<UserAccount, UUID> {
     Optional<UserAccount> findByExternalSubject(String subject);
+    Optional<UserAccount> findByUsernameIgnoreCaseAndEliminadoFalse(String username);
     Optional<UserAccount> findByIdAndEliminadoFalse(UUID id);
     Page<UserAccount> findByEliminadoFalse(Pageable pageable);
 }

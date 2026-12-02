@@ -8,6 +8,7 @@ import com.hospitalar.backend.domain.UserAccount;
 import com.hospitalar.backend.repository.BedAssignmentRepository;
 import com.hospitalar.backend.repository.BedRepository;
 import com.hospitalar.backend.repository.PatientRepository;
+import com.hospitalar.backend.security.ClinicalAccess;
 import com.hospitalar.backend.web.ApiModels;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -20,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Period;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -92,8 +94,8 @@ public class HospitalService {
         audit.record(currentUsers.require(auth), "BED_DELETED", "BED", id, Map.of("visibleCode", bed.getVisibleCode()));
     }
 
-    public Page<ApiModels.PatientResponse> listPatients(Pageable pageable) { return patients.findByEliminadoFalse(pageable).map(this::patientDto); }
-    public ApiModels.PatientResponse getPatient(UUID id) { return patientDto(requirePatient(id)); }
+    public Page<ApiModels.PatientResponse> listPatients(Pageable pageable, Authentication auth) { return patients.findByEliminadoFalse(pageable).map(p -> patientDto(p, auth)); }
+    public ApiModels.PatientResponse getPatient(UUID id, Authentication auth) { return patientDto(requirePatient(id), auth); }
 
     @Transactional
     public ApiModels.PatientResponse createPatient(ApiModels.PatientRequest r, Authentication auth) {
@@ -101,7 +103,7 @@ public class HospitalService {
                 r.sex(), r.admissionReason(), safe(r.baseConditions()), safeMap(r.vitalSigns()), safe(r.dailyEvolution()),
                 safe(r.currentTreatment()), safe(r.indications()), safe(r.positiveStudies())));
         audit.record(currentUsers.require(auth), "PATIENT_CREATED", "PATIENT", patient.getId(), Map.of("fields", List.of("administrative", "clinical")));
-        return patientDto(patient);
+        return patientDto(patient, auth);
     }
 
     @Transactional
@@ -113,7 +115,30 @@ public class HospitalService {
                 safe(r.indications()), safe(r.positiveStudies()));
         audit.record(currentUsers.require(auth), "PATIENT_UPDATED", "PATIENT", id,
                 Map.of("fields", List.of("administrative", "clinical"), "clinicalValues", "REDACTED"));
-        return patientDto(patient);
+        return patientDto(patient, auth);
+    }
+
+    @Transactional
+    public ApiModels.PatientResponse updateVitalSigns(UUID id, ApiModels.VitalSignsRequest r, Authentication auth) {
+        Patient patient = requirePatient(id);
+        requireVersion(patient.getVersion(), r.version());
+        Map<String, String> vitalSigns = new LinkedHashMap<>(patient.getVitalSigns());
+        replaceVitalSign(vitalSigns, "heartRate", r.heartRate());
+        replaceVitalSign(vitalSigns, "bloodPressure", r.bloodPressure());
+        replaceVitalSign(vitalSigns, "temperature", r.temperature());
+        replaceVitalSign(vitalSigns, "oxygenSaturation", r.oxygenSaturation());
+        replaceVitalSign(vitalSigns, "respiratoryRate", r.respiratoryRate());
+        patient.updateVitalSigns(vitalSigns);
+        patients.flush();
+        audit.record(currentUsers.require(auth), "VITAL_SIGNS_UPDATED", "PATIENT", id,
+                Map.of("fields", List.of("vitalSigns"), "clinicalValues", "REDACTED"));
+        return patientDto(patient, auth);
+    }
+
+    private void replaceVitalSign(Map<String, String> vitalSigns, String key, String value) {
+        if (value == null) return;
+        if (value.isBlank()) vitalSigns.remove(key);
+        else vitalSigns.put(key, value.trim());
     }
 
     @Transactional
@@ -189,8 +214,8 @@ public class HospitalService {
             throw new DomainException(HttpStatus.NOT_FOUND, "QR_NOT_FOUND", "Identificador QR inválido");
         BedAssignment assignment = assignments.findByBedIdAndEndedAtIsNullAndEliminadoFalse(bed.getId()).orElse(null);
         String outcome = assignment != null ? "OCCUPIED" : bed.getStatus().name();
-        ApiModels.ScanPatient patient = assignment == null ? null : scanPatient(assignment.getPatient());
-        boolean root = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ROOT"));
+        ApiModels.ScanPatient patient = assignment == null ? null : scanPatient(assignment.getPatient(), auth);
+        boolean root = ClinicalAccess.has(auth, "ROOT");
         ApiModels.BedAdmin bedAdmin = root ? new ApiModels.BedAdmin(bed.getId(), bed.getVersion(), bed.getQrVersion(), bed.getQrRotatedAt()) : null;
         ApiModels.PatientAdmin patientAdmin = root && assignment != null
                 ? new ApiModels.PatientAdmin(assignment.getPatient().getId(), assignment.getPatient().getFictionalDocument(),
@@ -203,11 +228,11 @@ public class HospitalService {
                 patient, bedAdmin, patientAdmin, assignmentAdmin);
     }
 
-    private ApiModels.ScanPatient scanPatient(Patient p) {
+    private ApiModels.ScanPatient scanPatient(Patient p, Authentication auth) {
         int age = Period.between(p.getBirthDate(), LocalDate.now()).getYears();
         return new ApiModels.ScanPatient(p.getGivenName() + " " + p.getFamilyName(), age, p.getSex(),
                 p.getAdmissionReason(), p.getBaseConditions(), p.getVitalSigns(), p.getDailyEvolution(),
-                p.getCurrentTreatment(), p.getIndications(), p.getPositiveStudies(), p.getUpdatedAt(), p.getId());
+                p.getCurrentTreatment(), p.getIndications(), studies(p, auth), p.getUpdatedAt(), p.getId());
     }
 
     private Bed requireBed(UUID id) { return beds.findByIdAndEliminadoFalse(id).orElseThrow(() -> notFound("Cama")); }
@@ -220,7 +245,8 @@ public class HospitalService {
     private List<String> safe(List<String> value) { return value == null ? List.of() : value; }
     private Map<String, String> safeMap(Map<String, String> value) { return value == null ? Map.of() : value; }
     private ApiModels.BedResponse bedDto(Bed b) { return new ApiModels.BedResponse(b.getId(), b.getVisibleCode(), b.getSector(), b.getRoom(), b.getStatus(), b.getQrVersion(), b.getQrRotatedAt(), b.getVersion()); }
-    private ApiModels.PatientResponse patientDto(Patient p) { return new ApiModels.PatientResponse(p.getId(), p.getFictionalDocument(), p.getGivenName(), p.getFamilyName(), p.getBirthDate(), p.getSex(), p.isActive(), p.getAdmissionReason(), p.getBaseConditions(), p.getVitalSigns(), p.getDailyEvolution(), p.getCurrentTreatment(), p.getIndications(), p.getPositiveStudies(), p.getVersion()); }
+    private ApiModels.PatientResponse patientDto(Patient p, Authentication auth) { return new ApiModels.PatientResponse(p.getId(), p.getFictionalDocument(), p.getGivenName(), p.getFamilyName(), p.getBirthDate(), p.getSex(), p.isActive(), p.getAdmissionReason(), p.getBaseConditions(), p.getVitalSigns(), p.getDailyEvolution(), p.getCurrentTreatment(), p.getIndications(), studies(p, auth), p.getVersion()); }
+    private List<String> studies(Patient p, Authentication auth) { return ClinicalAccess.isFull(auth) ? p.getPositiveStudies() : null; }
     private ApiModels.AssignmentResponse assignmentDto(BedAssignment a) { return new ApiModels.AssignmentResponse(a.getId(), a.getBed().getId(), a.getPatient().getId(), a.getStartedAt(), a.getEndedAt(), a.getAssignedBy(), a.getEndedBy(), a.getEndReason(), a.getVersion()); }
     private ApiModels.QrMetadata qrDto(Bed b) { return new ApiModels.QrMetadata("hospitalar://bed/" + b.getQrPublicId(), b.getQrVersion(), b.getQrRotatedAt()); }
 }

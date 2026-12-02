@@ -47,6 +47,11 @@ public final class ApiModels {
                                   List<String> dailyEvolution, List<String> currentTreatment,
                                   List<String> indications, List<String> positiveStudies, long version) {}
 
+    /** Un valor nulo conserva el registrado; uno vacío lo quita. */
+    public record VitalSignsRequest(@Size(max = 40) String heartRate, @Size(max = 40) String bloodPressure,
+                                    @Size(max = 40) String temperature, @Size(max = 40) String oxygenSaturation,
+                                    @Size(max = 40) String respiratoryRate, @NotNull Long version) {}
+
     public record CreateAssignmentRequest(@NotNull UUID bedId, @NotNull UUID patientId,
                                           @NotNull Long bedVersion, @NotNull Long patientVersion) {}
     public record EndAssignmentRequest(@Size(max = 500) String reason, @NotNull Long assignmentVersion) {}
@@ -67,6 +72,11 @@ public final class ApiModels {
                                  BedAdmin bedAdmin, PatientAdmin patientAdmin, AssignmentAdmin assignmentAdmin) {}
 
     public record QrMetadata(String payload, int version, Instant rotatedAt) {}
+    public enum LoginClient { WEB, MOBILE }
+    public record LoginRequest(@NotBlank @Size(max = 120) String username,
+                               @NotBlank @Size(max = 128) String password,
+                               @NotNull LoginClient client) {}
+    public record LoginResponse(String accessToken, Instant expiresAt) {}
     public record MeResponse(UUID userId, String username, String displayName, Set<Role> roles,
                              Set<String> permissions) {}
     public record CreateUserRequest(@NotBlank @Size(max = 120) String username,

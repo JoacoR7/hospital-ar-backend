@@ -34,7 +34,7 @@ class ArchitectureArtifactsTest {
         JsonNode realm = new ObjectMapper().readTree(
                 ROOT.resolve("hospital-ar-infrastructure/keycloak/realm-hospital-ar.json").toFile());
         assertThat(realm.path("realm").asText()).isEqualTo("hospital-ar");
-        assertThat(realm.path("roles").path("realm").toString()).contains("ROOT", "MEDICO");
+        assertThat(realm.path("roles").path("realm").toString()).contains("ROOT", "MEDICO", "ENFERMERO");
         assertThat(realm.path("clients").toString()).contains("hospital-ar-web", "hospital-ar-mobile", "hospital-ar-backend-admin");
         assertThat(realm.path("users").toString()).doesNotContain("@gmail.com", "@hotmail.com");
     }

@@ -31,10 +31,14 @@ public class BedAssignment extends BaseEntity {
     protected BedAssignment() {}
 
     public BedAssignment(Bed bed, Patient patient, UUID assignedBy) {
+        this(bed, patient, assignedBy, Instant.now());
+    }
+
+    public BedAssignment(Bed bed, Patient patient, UUID assignedBy, Instant startedAt) {
         this.bed = bed;
         this.patient = patient;
         this.assignedBy = assignedBy;
-        this.startedAt = Instant.now();
+        this.startedAt = startedAt;
     }
 
     public void end(UUID actor, String reason) {

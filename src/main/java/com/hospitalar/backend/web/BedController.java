@@ -31,11 +31,11 @@ public class BedController {
     public BedController(HospitalService hospital, QrImageService images) { this.hospital = hospital; this.images = images; }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ROOT','MEDICO')")
+    @PreAuthorize("hasAnyRole('ROOT','MEDICO','ENFERMERO')")
     public Page<ApiModels.BedResponse> list(Pageable pageable) { return hospital.listBeds(pageable); }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ROOT','MEDICO')")
+    @PreAuthorize("hasAnyRole('ROOT','MEDICO','ENFERMERO')")
     public ApiModels.BedResponse get(@PathVariable UUID id) { return hospital.getBed(id); }
 
     @PostMapping
@@ -58,7 +58,7 @@ public class BedController {
     }
 
     @GetMapping("/{id}/qr")
-    @PreAuthorize("hasAnyRole('ROOT','MEDICO')")
+    @PreAuthorize("hasAnyRole('ROOT','MEDICO','ENFERMERO')")
     public ApiModels.QrMetadata qr(@PathVariable UUID id, Authentication auth) { return hospital.qr(id, auth); }
 
     @PostMapping("/{id}/qr-rotations")
@@ -66,20 +66,20 @@ public class BedController {
     public ApiModels.QrMetadata rotate(@PathVariable UUID id, Authentication auth) { return hospital.rotateQr(id, auth); }
 
     @GetMapping(value = "/{id}/qr.png", produces = MediaType.IMAGE_PNG_VALUE)
-    @PreAuthorize("hasAnyRole('ROOT','MEDICO')")
+    @PreAuthorize("hasAnyRole('ROOT','MEDICO','ENFERMERO')")
     public ResponseEntity<byte[]> png(@PathVariable UUID id, Authentication auth) {
         String payload = hospital.qr(id, auth).payload();
         return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=bed-qr.png").body(images.png(payload));
     }
 
     @GetMapping(value = "/{id}/qr.svg", produces = "image/svg+xml")
-    @PreAuthorize("hasAnyRole('ROOT','MEDICO')")
+    @PreAuthorize("hasAnyRole('ROOT','MEDICO','ENFERMERO')")
     public ResponseEntity<byte[]> svg(@PathVariable UUID id, Authentication auth) {
         String payload = hospital.qr(id, auth).payload();
         return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=bed-qr.svg").body(images.svg(payload));
     }
 
     @GetMapping("/{id}/assignments")
-    @PreAuthorize("hasAnyRole('ROOT','MEDICO')")
+    @PreAuthorize("hasAnyRole('ROOT','MEDICO','ENFERMERO')")
     public List<ApiModels.AssignmentResponse> history(@PathVariable UUID id) { return hospital.assignmentHistory(id); }
 }

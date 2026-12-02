@@ -1,6 +1,7 @@
 package com.hospitalar.backend.service;
 
 import com.hospitalar.backend.domain.Role;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
@@ -21,28 +22,35 @@ import java.util.UUID;
 
 @Service
 public class KeycloakAdminService {
-    private static final Set<String> MANAGED_ROLES = Set.of("ROOT", "MEDICO");
+    private static final Set<String> MANAGED_ROLES = Set.of("ROOT", "MEDICO", "ENFERMERO");
     private final RestClient http;
     private final String realm;
     private final String clientId;
     private final String clientSecret;
     private final boolean localMode;
+    private final ObjectProvider<LocalCredentials> localCredentials;
 
     public KeycloakAdminService(RestClient.Builder builder,
                                 @Value("${hospital-ar.keycloak.internal-url}") String baseUrl,
                                 @Value("${hospital-ar.keycloak.realm}") String realm,
                                 @Value("${hospital-ar.keycloak.admin-client-id}") String clientId,
                                 @Value("${hospital-ar.keycloak.admin-client-secret}") String clientSecret,
-                                @Value("${hospital-ar.security.local-mode:false}") boolean localMode) {
+                                @Value("${hospital-ar.security.local-mode:false}") boolean localMode,
+                                ObjectProvider<LocalCredentials> localCredentials) {
         this.http = builder.baseUrl(baseUrl).build();
         this.realm = realm;
         this.clientId = clientId;
         this.clientSecret = clientSecret;
         this.localMode = localMode;
+        this.localCredentials = localCredentials;
     }
 
     public String create(String username, String displayName, String initialPassword, Set<Role> roles) {
-        if (localMode) return "local-" + UUID.randomUUID();
+        if (localMode) {
+            String subject = "local-" + UUID.randomUUID();
+            localCredentials.getObject().save(subject, initialPassword);
+            return subject;
+        }
         try {
             Map<String, Object> user = new LinkedHashMap<>();
             user.put("username", username);

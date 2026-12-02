@@ -3,6 +3,7 @@ package com.hospitalar.backend.web;
 import com.hospitalar.backend.domain.Role;
 import com.hospitalar.backend.domain.UserAccount;
 import com.hospitalar.backend.repository.UserAccountRepository;
+import com.hospitalar.backend.security.ClinicalAccess;
 import com.hospitalar.backend.service.AuditService;
 import com.hospitalar.backend.service.CurrentUserService;
 import com.hospitalar.backend.service.UserAdministrationService;
@@ -22,7 +23,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.EnumSet;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 @RestController
@@ -41,10 +44,15 @@ public class ProfileController {
     @GetMapping("/me")
     public ApiModels.MeResponse me(Authentication auth) {
         UserAccount user = currentUsers.require(auth);
-        Set<String> permissions = new LinkedHashSet<>(Set.of("BED_READ", "QR_READ", "PATIENT_WRITE", "ASSIGNMENT_WRITE", "QR_SCAN"));
-        permissions.addAll(Set.of("CLINICAL_HISTORY_READ","CLINICAL_HISTORY_WRITE","PATIENT_DOCUMENT_READ","PATIENT_DOCUMENT_WRITE","CLINICAL_HISTORY_EXPORT"));
-        if (user.getRoles().contains(Role.ROOT)) permissions.addAll(Set.of("BED_WRITE", "QR_ROTATE", "USER_ADMIN", "AUDIT_READ"));
-        return new ApiModels.MeResponse(user.getId(), user.getUsername(), user.getDisplayName(), user.getRoles(), permissions);
+        Set<Role> roles = EnumSet.noneOf(Role.class);
+        for (Role role : Role.values()) if (ClinicalAccess.has(auth, role.name())) roles.add(role);
+        Set<String> permissions = new LinkedHashSet<>();
+        if (!roles.isEmpty()) permissions.addAll(List.of("BED_READ", "QR_READ", "QR_SCAN", "PATIENT_READ", "VITAL_SIGNS_WRITE",
+                "CLINICAL_HISTORY_READ", "CLINICAL_HISTORY_WRITE", "PATIENT_DOCUMENT_READ"));
+        if (ClinicalAccess.isFull(auth)) permissions.addAll(List.of("PATIENT_WRITE", "ASSIGNMENT_WRITE", "STUDY_READ",
+                "PATIENT_DOCUMENT_WRITE", "CLINICAL_HISTORY_EXPORT"));
+        if (roles.contains(Role.ROOT)) permissions.addAll(List.of("BED_WRITE", "QR_ROTATE", "USER_ADMIN", "AUDIT_READ"));
+        return new ApiModels.MeResponse(user.getId(), user.getUsername(), user.getDisplayName(), roles, permissions);
     }
 
     @GetMapping("/users")
