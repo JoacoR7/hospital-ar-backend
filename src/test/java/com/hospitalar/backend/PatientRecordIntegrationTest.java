@@ -36,7 +36,7 @@ class PatientRecordIntegrationTest {
         if(token==null) token=json.readTree(client.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+"/api/v1/auth/login"))
             .header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(
                 "{\"username\":\"root.demo\",\"password\":\"RootDemo-2026!\",\"client\":\"WEB\"}")).build(),
-            HttpResponse.BodyHandlers.ofByteArray()).body()).get("accessToken").asText();
+            HttpResponse.BodyHandlers.ofByteArray()).body()).get("accessToken").asString();
         return token;
     }
     private HttpResponse<byte[]> call(String method,String path,byte[] bytes,String type) throws Exception {
@@ -52,7 +52,7 @@ class PatientRecordIntegrationTest {
              "vitalSigns":{"heartRate":"72 lpm"},"dailyEvolution":["Afebril"],"currentTreatment":[],"indications":[],"positiveStudies":[]}
             """).formatted(UUID.randomUUID().toString().replace("-","")).getBytes(StandardCharsets.UTF_8),"application/json");
         assertThat(response.statusCode()).as(new String(response.body(),StandardCharsets.UTF_8)).isEqualTo(201);
-        return node(response).get("id").asText();
+        return node(response).get("id").asString();
     }
     private HttpResponse<byte[]> upload(String patient,String name,byte[] content,String category) throws Exception {
         String boundary="hospital-ar-test-boundary";
@@ -67,14 +67,14 @@ class PatientRecordIntegrationTest {
         byte[] content="Registro clínico íntegro\nDatos de prueba".getBytes(StandardCharsets.UTF_8);
         var uploaded=upload(patient,"registro.txt",content,"CLINICAL_HISTORY");
         assertThat(uploaded.statusCode()).isEqualTo(201);
-        String fileId=node(uploaded).get("id").asText();
+        String fileId=node(uploaded).get("id").asString();
         assertThat(jdbc.queryForObject("select content from patient_document where id=?",byte[].class,UUID.fromString(fileId))).isEqualTo(content);
         var downloaded=call("GET","/patients/"+patient+"/documents/"+fileId+"/content",null,null);
         assertThat(downloaded.statusCode()).isEqualTo(200); assertThat(downloaded.body()).isEqualTo(content);
         assertThat(downloaded.headers().firstValue("Cache-Control")).contains("no-store");
         var listed=node(call("GET","/patients/"+patient+"/documents",null,null));
         assertThat(listed.get(0).get("content")).isNull();
-        assertThat(listed.get(0).get("category").asText()).isEqualTo("CLINICAL_HISTORY");
+        assertThat(listed.get(0).get("category").asString()).isEqualTo("CLINICAL_HISTORY");
         String other=patient();
         assertThat(call("GET","/patients/"+other+"/documents/"+fileId+"/content",null,null).statusCode()).isEqualTo(404);
         assertThat(call("DELETE","/patients/"+patient+"?version=0",null,null).statusCode()).isEqualTo(204);
@@ -92,8 +92,8 @@ class PatientRecordIntegrationTest {
         var response=call("POST","/patients/"+patient+"/clinical-history/entries",json.writeValueAsBytes(Map.of("title","Evolución y evaluación","body",body)),"application/json");
         assertThat(response.statusCode()).isEqualTo(201);
         var record=node(call("GET","/patients/"+patient+"/clinical-history",null,null));
-        assertThat(record.get("entries").get(0).get("body").asText()).isEqualTo(body);
-        assertThat(record.get("entries").get(0).get("authorName").asText()).isNotBlank();
+        assertThat(record.get("entries").get(0).get("body").asString()).isEqualTo(body);
+        assertThat(record.get("entries").get(0).get("authorName").asString()).isNotBlank();
         var pdf=call("GET","/patients/"+patient+"/clinical-history.pdf",null,null);
         assertThat(pdf.statusCode()).isEqualTo(200);
         try(var document=Loader.loadPDF(pdf.body())) {

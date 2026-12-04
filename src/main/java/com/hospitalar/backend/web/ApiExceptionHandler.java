@@ -25,7 +25,7 @@ public class ApiExceptionHandler {
     }
     @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
     ProblemDetail uploadTooLarge(Exception ex,HttpServletRequest request) {
-        return problem(HttpStatus.PAYLOAD_TOO_LARGE,"FILE_TOO_LARGE","El archivo supera los 10 MB",request);
+        return problem(HttpStatus.CONTENT_TOO_LARGE,"FILE_TOO_LARGE","El archivo supera los 10 MB",request);
     }
 
     @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)

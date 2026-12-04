@@ -72,15 +72,15 @@ class LocalDataInitializerTest {
             HttpResponse<String> response = scan(bed.getKey());
             assertThat(response.statusCode()).as(bed.getKey()).isEqualTo(200);
             JsonNode patient = json.readTree(response.body()).get("patient");
-            assertThat(patient.get("displayName").asText()).isEqualTo(bed.getValue());
+            assertThat(patient.get("displayName").asString()).isEqualTo(bed.getValue());
             assertThat(patient.get("vitalSigns").size()).isEqualTo(5);
             for (String module : List.of("baseConditions", "dailyEvolution", "currentTreatment", "indications",
                     "positiveStudies")) {
                 assertThat(patient.get(module).size()).as(bed.getKey() + " " + module).isPositive();
             }
         }
-        assertThat(json.readTree(scan("demo-bed-24").body()).get("outcome").asText()).isEqualTo("AVAILABLE");
-        assertThat(json.readTree(scan("demo-bed-202").body()).get("outcome").asText()).isEqualTo("OUT_OF_SERVICE");
+        assertThat(json.readTree(scan("demo-bed-24").body()).get("outcome").asString()).isEqualTo("AVAILABLE");
+        assertThat(json.readTree(scan("demo-bed-202").body()).get("outcome").asString()).isEqualTo("OUT_OF_SERVICE");
         assertThat(scan("demo-bed-302").statusCode()).isEqualTo(404);
     }
 
@@ -115,7 +115,7 @@ class LocalDataInitializerTest {
                         .header("Content-Type", "application/json")
                         .POST(HttpRequest.BodyPublishers.ofString("{\"username\":\"medico.rivas\","
                                 + "\"password\":\"MedicoDemo-2026!\",\"client\":\"MOBILE\"}")).build(),
-                HttpResponse.BodyHandlers.ofString()).body()).get("accessToken").asText();
+                HttpResponse.BodyHandlers.ofString()).body()).get("accessToken").asString();
         return token;
     }
 

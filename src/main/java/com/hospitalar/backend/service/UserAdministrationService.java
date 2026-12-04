@@ -44,7 +44,7 @@ public class UserAdministrationService {
         if (target.getVersion() != request.version())
             throw new DomainException(HttpStatus.CONFLICT, "STALE_VERSION", "El usuario fue modificado; recargue antes de continuar");
         if (target.getId().equals(actor.getId()) && (!request.enabled() || !request.roles().contains(Role.ROOT)))
-            throw new DomainException(HttpStatus.UNPROCESSABLE_ENTITY, "SELF_LOCKOUT", "No puede deshabilitarse ni quitarse ROOT a sí mismo");
+            throw new DomainException(HttpStatus.UNPROCESSABLE_CONTENT, "SELF_LOCKOUT", "No puede deshabilitarse ni quitarse ROOT a sí mismo");
         Set<Role> roles = Set.copyOf(request.roles());
         keycloak.update(target.getExternalSubject(), target.getUsername(), request.displayName(), request.enabled(), roles);
         target.administer(request.displayName(), request.enabled(), roles);
@@ -61,7 +61,7 @@ public class UserAdministrationService {
         if (target.getVersion() != version)
             throw new DomainException(HttpStatus.CONFLICT, "STALE_VERSION", "El usuario fue modificado; recargue antes de continuar");
         if (target.getId().equals(actor.getId()))
-            throw new DomainException(HttpStatus.UNPROCESSABLE_ENTITY, "SELF_LOCKOUT", "No puede eliminar su propio usuario");
+            throw new DomainException(HttpStatus.UNPROCESSABLE_CONTENT, "SELF_LOCKOUT", "No puede eliminar su propio usuario");
         keycloak.update(target.getExternalSubject(), target.getUsername(), target.getDisplayName(), false, target.getRoles());
         target.administer(target.getDisplayName(), false, target.getRoles());
         target.markEliminado();

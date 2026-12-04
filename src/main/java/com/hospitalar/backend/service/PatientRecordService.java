@@ -52,7 +52,7 @@ public class PatientRecordService {
                                                String description,Authentication auth) {
         Patient p=requirePatient(patientId);
         if(file.isEmpty()) throw error(HttpStatus.BAD_REQUEST,"EMPTY_FILE","El archivo está vacío");
-        if(file.getSize()>MAX_FILE_BYTES) throw error(HttpStatus.PAYLOAD_TOO_LARGE,"FILE_TOO_LARGE","El archivo supera los 10 MB");
+        if(file.getSize()>MAX_FILE_BYTES) throw error(HttpStatus.CONTENT_TOO_LARGE,"FILE_TOO_LARGE","El archivo supera los 10 MB");
         if(description.length()>1000) throw error(HttpStatus.BAD_REQUEST,"INVALID_DESCRIPTION","La descripción supera los 1000 caracteres");
         byte[] bytes;
         try { bytes=file.getBytes(); } catch(IOException ex) { throw error(HttpStatus.BAD_REQUEST,"INVALID_FILE","No se pudo leer el archivo"); }

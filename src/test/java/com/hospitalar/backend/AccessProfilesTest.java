@@ -58,9 +58,9 @@ class AccessProfilesTest {
         HttpResponse<String> unknown = login("nadie", "incorrecta", "WEB");
         assertThat(wrong.statusCode()).isEqualTo(401);
         assertThat(unknown.statusCode()).isEqualTo(401);
-        assertThat(json.readTree(wrong.body()).get("code").asText()).isEqualTo("INVALID_CREDENTIALS");
-        assertThat(json.readTree(wrong.body()).get("detail").asText())
-                .isEqualTo(json.readTree(unknown.body()).get("detail").asText());
+        assertThat(json.readTree(wrong.body()).get("code").asString()).isEqualTo("INVALID_CREDENTIALS");
+        assertThat(json.readTree(wrong.body()).get("detail").asString())
+                .isEqualTo(json.readTree(unknown.body()).get("detail").asString());
     }
 
     @Test
@@ -77,7 +77,7 @@ class AccessProfilesTest {
         assertThat(login(NURSE, PASSWORDS.get(NURSE), "MOBILE").statusCode()).isEqualTo(200);
         HttpResponse<String> root = login(ROOT, PASSWORDS.get(ROOT), "MOBILE");
         assertThat(root.statusCode()).isEqualTo(403);
-        assertThat(json.readTree(root.body()).get("code").asText()).isEqualTo("MOBILE_ROLE_REQUIRED");
+        assertThat(json.readTree(root.body()).get("code").asString()).isEqualTo("MOBILE_ROLE_REQUIRED");
         for (String username : PASSWORDS.keySet()) assertThat(token(username, "WEB")).isNotBlank();
     }
 
@@ -126,18 +126,18 @@ class AccessProfilesTest {
         String id = patientId("HC-001");
         JsonNode nurse = node(call(token(NURSE, "WEB"), "GET", "/patients/" + id + "/clinical-history", null));
         assertThat(nurse.get("entries")).isNotEmpty()
-                .allSatisfy(e -> assertThat(e.get("entryType").asText()).isEqualTo("NURSING"));
+                .allSatisfy(e -> assertThat(e.get("entryType").asString()).isEqualTo("NURSING"));
         assertThat(nurse.get("documents")).hasSize(1)
-                .allSatisfy(d -> assertThat(d.get("category").asText()).isEqualTo("OTHER"));
+                .allSatisfy(d -> assertThat(d.get("category").asString()).isEqualTo("OTHER"));
         assertThat(node(call(token(NURSE, "WEB"), "GET", "/patients/" + id + "/documents", null))).hasSize(1);
 
         JsonNode doctor = node(call(token(DOCTOR, "WEB"), "GET", "/patients/" + id + "/clinical-history", null));
         assertThat(doctor.get("documents")).hasSize(3);
         assertThat(StreamSupport.stream(doctor.get("entries").spliterator(), false)
-                .map(e -> e.get("entryType").asText())).contains("MEDICAL", "NURSING");
+                .map(e -> e.get("entryType").asString())).contains("MEDICAL", "NURSING");
         for (JsonNode document : doctor.get("documents")) {
-            int expected = document.get("category").asText().equals("OTHER") ? 200 : 403;
-            String path = "/patients/" + id + "/documents/" + document.get("id").asText() + "/content";
+            int expected = document.get("category").asString().equals("OTHER") ? 200 : 403;
+            String path = "/patients/" + id + "/documents/" + document.get("id").asString() + "/content";
             assertThat(call(token(NURSE, "WEB"), "GET", path, null).statusCode()).isEqualTo(expected);
             assertThat(call(token(DOCTOR, "WEB"), "GET", path, null).statusCode()).isEqualTo(200);
         }
@@ -178,13 +178,13 @@ class AccessProfilesTest {
         String token = token(NURSE, "WEB");
         String id = patientId("HC-005");
         JsonNode before = node(call(token(DOCTOR, "WEB"), "GET", "/patients/" + id, null));
-        String version = before.get("version").asText();
+        String version = before.get("version").asString();
         HttpResponse<String> updated = call(token, "PUT", "/patients/" + id + "/vital-signs",
                 "{\"heartRate\":\"88 lpm\",\"temperature\":\"\",\"version\":" + version + "}");
         assertThat(updated.statusCode()).as(updated.body()).isEqualTo(200);
         assertThat(updated.body()).doesNotContain("positiveStudies");
         JsonNode after = node(call(token(DOCTOR, "WEB"), "GET", "/patients/" + id, null));
-        assertThat(after.get("vitalSigns").get("heartRate").asText()).isEqualTo("88 lpm");
+        assertThat(after.get("vitalSigns").get("heartRate").asString()).isEqualTo("88 lpm");
         assertThat(after.get("vitalSigns").has("temperature")).isFalse();
         assertThat(after.get("vitalSigns").get("bloodPressure")).isEqualTo(before.get("vitalSigns").get("bloodPressure"));
         assertThat(after.get("positiveStudies")).isEqualTo(before.get("positiveStudies"));
@@ -193,11 +193,11 @@ class AccessProfilesTest {
 
         JsonNode note = node(call(token, "POST", "/patients/" + id + "/clinical-history/entries",
                 "{\"title\":\"Control\",\"body\":\"Sin novedades\"}"));
-        assertThat(note.get("entryType").asText()).isEqualTo("NURSING");
-        assertThat(note.get("authorName").asText()).isEqualTo("Enf. Diego Luna");
+        assertThat(note.get("entryType").asString()).isEqualTo("NURSING");
+        assertThat(note.get("authorName").asString()).isEqualTo("Enf. Diego Luna");
         JsonNode medical = node(call(token(DOCTOR, "WEB"), "POST", "/patients/" + id + "/clinical-history/entries",
                 "{\"title\":\"Evolución\",\"body\":\"Estable\"}"));
-        assertThat(medical.get("entryType").asText()).isEqualTo("MEDICAL");
+        assertThat(medical.get("entryType").asString()).isEqualTo("MEDICAL");
     }
 
     @Test
@@ -207,9 +207,9 @@ class AccessProfilesTest {
                 "{\"username\":\"enfermero.nuevo\",\"displayName\":\"Nuevo\",\"initialPassword\":\"ClaveDePrueba-1\",\"roles\":[\"ENFERMERO\"]}"));
         HttpResponse<String> login = login("enfermero.nuevo", "ClaveDePrueba-1", "MOBILE");
         assertThat(login.statusCode()).isEqualTo(200);
-        String token = node(login).get("accessToken").asText();
+        String token = node(login).get("accessToken").asString();
         assertThat(call(token, "GET", "/patients", null).statusCode()).isEqualTo(200);
-        assertThat(call(root, "PUT", "/users/" + created.get("id").asText(),
+        assertThat(call(root, "PUT", "/users/" + created.get("id").asString(),
                 "{\"displayName\":\"Nuevo\",\"enabled\":false,\"roles\":[\"ENFERMERO\"],\"version\":0}").statusCode()).isEqualTo(200);
         assertThat(call(token, "GET", "/patients", null).statusCode()).isEqualTo(403);
         assertThat(login("enfermero.nuevo", "ClaveDePrueba-1", "MOBILE").statusCode()).isEqualTo(401);
@@ -225,14 +225,14 @@ class AccessProfilesTest {
 
     private String patientId(String document) throws Exception {
         for (JsonNode patient : node(call(token(DOCTOR, "WEB"), "GET", "/patients?size=100", null)).get("content")) {
-            if (patient.get("fictionalDocument").asText().equals(document)) return patient.get("id").asText();
+            if (patient.get("fictionalDocument").asString().equals(document)) return patient.get("id").asString();
         }
         throw new AssertionError(document);
     }
 
     private List<String> texts(JsonNode array) {
         List<String> values = new ArrayList<>();
-        array.forEach(value -> values.add(value.asText()));
+        array.forEach(value -> values.add(value.asString()));
         return values;
     }
 
@@ -242,7 +242,7 @@ class AccessProfilesTest {
     }
 
     private String token(String username, String clientType) throws Exception {
-        return node(login(username, PASSWORDS.get(username), clientType)).get("accessToken").asText();
+        return node(login(username, PASSWORDS.get(username), clientType)).get("accessToken").asString();
     }
 
     private HttpResponse<String> login(String username, String password, String clientType) throws Exception {

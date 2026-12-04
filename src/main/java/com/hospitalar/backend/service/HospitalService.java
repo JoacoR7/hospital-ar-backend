@@ -59,9 +59,9 @@ public class HospitalService {
         BedStatus requested = request.status() == null ? bed.getStatus() : request.status();
         boolean hasAssignment = assignments.findByBedIdAndEndedAtIsNullAndEliminadoFalse(id).isPresent();
         if (hasAssignment && requested != BedStatus.OCCUPIED)
-            throw new DomainException(HttpStatus.UNPROCESSABLE_ENTITY, "BED_HAS_ACTIVE_ASSIGNMENT", "La cama tiene una asignación activa");
+            throw new DomainException(HttpStatus.UNPROCESSABLE_CONTENT, "BED_HAS_ACTIVE_ASSIGNMENT", "La cama tiene una asignación activa");
         if (!hasAssignment && requested == BedStatus.OCCUPIED)
-            throw new DomainException(HttpStatus.UNPROCESSABLE_ENTITY, "BED_OCCUPIED_REQUIRES_ASSIGNMENT", "El estado ocupado sólo se establece mediante una asignación");
+            throw new DomainException(HttpStatus.UNPROCESSABLE_CONTENT, "BED_OCCUPIED_REQUIRES_ASSIGNMENT", "El estado ocupado sólo se establece mediante una asignación");
         bed.update(request.visibleCode(), request.sector(), request.room(), requested);
         UserAccount actor = currentUsers.require(auth);
         audit.record(actor, "BED_UPDATED", "BED", id, Map.of("fields", List.of("visibleCode", "sector", "room", "status")));
