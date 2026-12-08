@@ -1,6 +1,8 @@
-package com.hospitalar.backend.service;
+package com.hospitalar.backend.business.logic.service;
 
-import com.hospitalar.backend.web.PatientRecordModels;
+import com.hospitalar.backend.business.logic.dto.ClinicalHistoryEntryDTO;
+import com.hospitalar.backend.business.logic.dto.PatientDocumentDTO;
+import com.hospitalar.backend.business.logic.dto.PatientRecordDTO;
 import org.apache.pdfbox.pdmodel.*;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.*;
@@ -15,38 +17,38 @@ import java.util.List;
 @Component
 public class ClinicalHistoryPdf {
     private static final Color INK=new Color(18,43,57),TEAL=new Color(14,115,110),GRAY=new Color(87,106,117);
-    public byte[] create(PatientRecordModels.Record record) {
+    public byte[] create(PatientRecordDTO record) {
         try(PDDocument doc=new PDDocument(); ByteArrayOutputStream bytes=new ByteArrayOutputStream()) {
             try(Layout layout=new Layout(doc)) {
                 layout.heading("HISTORIA CLÍNICA",21);
-                layout.paragraph(record.displayName(),16,INK,true);
-                layout.paragraph("Documento: "+record.fictionalDocument()+"   |   Nacimiento: "+record.birthDate()+"   |   Sexo: "+record.sex(),10,GRAY,false);
-                layout.paragraph("Emitida: "+date(Instant.now())+"   |   Actualización clínica: "+date(record.clinicalUpdatedAt()),9,GRAY,false);
-                layout.heading("Motivo de internación",13); layout.body(record.admissionReason());
-                layout.list("Patologías de base",record.baseConditions());
+                layout.paragraph(record.getDisplayName(),16,INK,true);
+                layout.paragraph("Documento: "+record.getFictionalDocument()+"   |   Nacimiento: "+record.getBirthDate()+"   |   Sexo: "+record.getSex(),10,GRAY,false);
+                layout.paragraph("Emitida: "+date(Instant.now())+"   |   Actualización clínica: "+date(record.getClinicalUpdatedAt()),9,GRAY,false);
+                layout.heading("Motivo de internación",13); layout.body(record.getAdmissionReason());
+                layout.list("Patologías de base",record.getBaseConditions());
                 layout.heading("Signos vitales",13);
                 Map<String,String> names=new LinkedHashMap<>();
                 names.put("heartRate","Frecuencia cardíaca"); names.put("bloodPressure","Presión arterial");
                 names.put("temperature","Temperatura"); names.put("oxygenSaturation","Saturación de oxígeno");
                 names.put("respiratoryRate","Frecuencia respiratoria");
-                for(var field:names.entrySet()) layout.body(field.getValue()+": "+record.vitalSigns().getOrDefault(field.getKey(),"Sin registro"));
-                layout.list("Evolución diaria",record.dailyEvolution());
-                layout.list("Tratamiento actual",record.currentTreatment());
-                layout.list("Indicaciones",record.indications());
-                layout.list("Estudios positivos",record.positiveStudies());
-                if(!record.entries().isEmpty()) layout.room(130);
+                for(Map.Entry<String,String> field:names.entrySet()) layout.body(field.getValue()+": "+record.getVitalSigns().getOrDefault(field.getKey(),"Sin registro"));
+                layout.list("Evolución diaria",record.getDailyEvolution());
+                layout.list("Tratamiento actual",record.getCurrentTreatment());
+                layout.list("Indicaciones",record.getIndications());
+                layout.list("Estudios positivos",record.getPositiveStudies());
+                if(!record.getEntries().isEmpty()) layout.room(130);
                 layout.heading("Registro de historia clínica",15);
-                if(record.entries().isEmpty()) layout.body("Sin entradas adicionales registradas.");
-                for(var e:record.entries()) {
-                    layout.heading(e.title(),12);
-                    layout.paragraph(date(e.occurredAt())+"  |  "+e.authorName(),9,GRAY,false);
-                    layout.body(e.body());
+                if(record.getEntries().isEmpty()) layout.body("Sin entradas adicionales registradas.");
+                for(ClinicalHistoryEntryDTO e:record.getEntries()) {
+                    layout.heading(e.getTitle(),12);
+                    layout.paragraph(date(e.getOccurredAt())+"  |  "+e.getAuthorName(),9,GRAY,false);
+                    layout.body(e.getBody());
                 }
                 layout.heading("Archivos asociados",15);
-                if(record.documents().isEmpty()) layout.body("Sin archivos adjuntos.");
-                for(var d:record.documents()) {
-                    layout.paragraph(d.fileName()+" - "+category(d.category().name())+" - "+date(d.createdAt()),10,INK,true);
-                    if(!d.description().isBlank()) layout.body(d.description());
+                if(record.getDocuments().isEmpty()) layout.body("Sin archivos adjuntos.");
+                for(PatientDocumentDTO d:record.getDocuments()) {
+                    layout.paragraph(d.getFileName()+" - "+category(d.getCategory().name())+" - "+date(d.getCreatedAt()),10,INK,true);
+                    if(!d.getDescription().isBlank()) layout.body(d.getDescription());
                 }
                 layout.paragraph("Los archivos adjuntos se consultan desde la ficha del paciente; su contenido no se incorpora a este resumen.",9,GRAY,false);
             }
@@ -58,7 +60,7 @@ public class ClinicalHistoryPdf {
                     stream.showText("Hospital AR  |  Historia clínica  |  Página "+(i+1)+" de "+doc.getNumberOfPages()); stream.endText();
                 }
             }
-            doc.getDocumentInformation().setTitle("Historia clínica - "+record.displayName());
+            doc.getDocumentInformation().setTitle("Historia clínica - "+record.getDisplayName());
             doc.save(bytes); return bytes.toByteArray();
         } catch(IOException ex) { throw new IllegalStateException("No se pudo generar el PDF",ex); }
     }
