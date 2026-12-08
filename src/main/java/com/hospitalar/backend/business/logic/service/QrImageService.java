@@ -1,4 +1,4 @@
-package com.hospitalar.backend.service;
+package com.hospitalar.backend.business.logic.service;
 
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.WriterException;

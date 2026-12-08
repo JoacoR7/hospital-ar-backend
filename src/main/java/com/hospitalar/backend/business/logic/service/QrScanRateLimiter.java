@@ -1,8 +1,9 @@
-package com.hospitalar.backend.service;
+package com.hospitalar.backend.business.logic.service;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import com.hospitalar.backend.business.logic.error.ErrorServiceException;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -33,7 +34,7 @@ public class QrScanRateLimiter {
             Instant currentMinute = now.truncatedTo(ChronoUnit.MINUTES);
             if (!window.minute.equals(currentMinute)) { window.minute = currentMinute; window.count = 0; }
             if (++window.count > requestsPerMinute)
-                throw new DomainException(HttpStatus.TOO_MANY_REQUESTS, "QR_SCAN_RATE_LIMIT", "Demasiadas consultas QR; intente nuevamente en un minuto");
+                throw new ErrorServiceException(HttpStatus.TOO_MANY_REQUESTS, "QR_SCAN_RATE_LIMIT", "Demasiadas consultas QR; intente nuevamente en un minuto");
         }
     }
 
