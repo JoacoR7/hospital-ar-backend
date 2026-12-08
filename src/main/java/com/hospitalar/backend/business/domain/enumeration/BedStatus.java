@@ -1,4 +1,4 @@
-package com.hospitalar.backend.domain;
+package com.hospitalar.backend.business.domain.enumeration;
 
 public enum BedStatus {
     AVAILABLE,
