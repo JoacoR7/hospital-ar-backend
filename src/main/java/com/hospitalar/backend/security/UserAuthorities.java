@@ -1,7 +1,7 @@
 package com.hospitalar.backend.security;
 
-import com.hospitalar.backend.domain.Role;
-import com.hospitalar.backend.repository.UserAccountRepository;
+import com.hospitalar.backend.business.domain.enumeration.Role;
+import com.hospitalar.backend.business.logic.service.UserAccountService;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -20,14 +20,14 @@ import java.util.Set;
 @Component
 public class UserAuthorities implements Converter<Jwt, AbstractAuthenticationToken> {
     public static final String MOBILE_CLIENT = "hospital-ar-mobile";
-    private final UserAccountRepository users;
+    private final UserAccountService userAccountService;
 
-    public UserAuthorities(UserAccountRepository users) { this.users = users; }
+    public UserAuthorities(UserAccountService userAccountService) { this.userAccountService = userAccountService; }
 
     @Override
     public AbstractAuthenticationToken convert(Jwt jwt) {
         Set<Role> roles = EnumSet.noneOf(Role.class);
-        roles.addAll(users.findByExternalSubject(jwt.getSubject())
+        roles.addAll(userAccountService.buscarPorSubject(jwt.getSubject())
                 .map(user -> user.isEnabled() && !user.isEliminado() ? user.getRoles() : Set.<Role>of())
                 .orElseGet(() -> tokenRoles(jwt)));
         if (MOBILE_CLIENT.equals(jwt.getClaimAsString("azp"))) roles.remove(Role.ROOT);
