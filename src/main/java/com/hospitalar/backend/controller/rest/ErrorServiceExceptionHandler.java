@@ -1,6 +1,6 @@
-package com.hospitalar.backend.web;
+package com.hospitalar.backend.controller.rest;
 
-import com.hospitalar.backend.service.DomainException;
+import com.hospitalar.backend.business.logic.error.ErrorServiceException;
 import com.hospitalar.backend.security.CorrelationIdFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
@@ -15,8 +15,12 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import java.net.URI;
 import java.util.UUID;
 
+/**
+ * Respuesta de todos los controllers a los errores: ErrorServiceException conserva su estado y código, y
+ * el resto se traduce a un ProblemDetail sin exponer detalles internos.
+ */
 @RestControllerAdvice
-public class ApiExceptionHandler {
+public class ErrorServiceExceptionHandler {
     @ExceptionHandler({org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
         org.springframework.web.bind.MissingServletRequestParameterException.class,
         org.springframework.web.multipart.support.MissingServletRequestPartException.class})
@@ -32,8 +36,8 @@ public class ApiExceptionHandler {
     ProblemDetail forbidden(Exception ex,HttpServletRequest request) {
         return problem(HttpStatus.FORBIDDEN,"ACCESS_DENIED","No tiene permiso para realizar esta operación",request);
     }
-    @ExceptionHandler(DomainException.class)
-    ProblemDetail domain(DomainException ex, HttpServletRequest request) {
+    @ExceptionHandler(ErrorServiceException.class)
+    ProblemDetail errorServicio(ErrorServiceException ex, HttpServletRequest request) {
         return problem(ex.getStatus(), ex.getCode(), ex.getMessage(), request);
     }
 
