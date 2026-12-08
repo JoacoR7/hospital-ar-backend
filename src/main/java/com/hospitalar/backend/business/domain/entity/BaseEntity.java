@@ -1,4 +1,4 @@
-package com.hospitalar.backend.domain;
+package com.hospitalar.backend.business.domain.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.GeneratedValue;
@@ -8,43 +8,51 @@ import jakarta.persistence.MappedSuperclass;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Version;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.Instant;
 import java.util.UUID;
 
+/**
+ * Base de todas las entidades con baja lógica. La versión, la fecha de alta y la de modificación las
+ * administra JPA, por eso no tienen setter.
+ */
+@Getter
+@Setter
 @MappedSuperclass
+@NoArgsConstructor
 public abstract class BaseEntity {
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    protected UUID id;
 
     @Version
-    private long version;
+    @Setter(AccessLevel.NONE)
+    protected long version;
 
     @Column(nullable = false, updatable = false)
-    private Instant createdAt;
+    @Setter(AccessLevel.NONE)
+    protected Instant createdAt;
 
     @Column(nullable = false)
-    private Instant updatedAt;
+    @Setter(AccessLevel.NONE)
+    protected Instant updatedAt;
 
     @Column(nullable = false, columnDefinition = "boolean default false")
-    private boolean eliminado = false;
+    protected boolean eliminado = false;
 
     @PrePersist
-    void createTimestamps() {
+    void registrarAlta() {
         createdAt = Instant.now();
         updatedAt = createdAt;
     }
 
     @PreUpdate
-    void updateTimestamp() {
+    void registrarModificacion() {
         updatedAt = Instant.now();
     }
-
-    public UUID getId() { return id; }
-    public long getVersion() { return version; }
-    public Instant getCreatedAt() { return createdAt; }
-    public Instant getUpdatedAt() { return updatedAt; }
-    public boolean isEliminado() { return eliminado; }
-    public void markEliminado() { eliminado = true; }
 }

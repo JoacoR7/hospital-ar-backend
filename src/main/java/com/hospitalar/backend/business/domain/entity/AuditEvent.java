@@ -1,4 +1,4 @@
-package com.hospitalar.backend.domain;
+package com.hospitalar.backend.business.domain.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -6,6 +6,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.Immutable;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -14,8 +16,11 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 
+/** Registro de auditoría: inmutable y sin baja lógica, por eso no extiende BaseEntity. */
 @Entity
+@Getter
 @Immutable
+@NoArgsConstructor
 @Table(name = "audit_event")
 public class AuditEvent {
     @Id
@@ -41,8 +46,6 @@ public class AuditEvent {
     @Column(nullable = false, updatable = false, columnDefinition = "jsonb")
     private Map<String, Object> changesRedacted;
 
-    protected AuditEvent() {}
-
     public AuditEvent(String actorSubject, String actorUsername, String action, String entityType,
                       UUID entityId, String outcome, UUID correlationId, Map<String, Object> changesRedacted) {
         this.occurredAt = Instant.now();
@@ -55,15 +58,4 @@ public class AuditEvent {
         this.correlationId = correlationId;
         this.changesRedacted = Map.copyOf(changesRedacted);
     }
-
-    public UUID getId() { return id; }
-    public Instant getOccurredAt() { return occurredAt; }
-    public String getActorSubject() { return actorSubject; }
-    public String getActorUsername() { return actorUsername; }
-    public String getAction() { return action; }
-    public String getEntityType() { return entityType; }
-    public UUID getEntityId() { return entityId; }
-    public String getOutcome() { return outcome; }
-    public UUID getCorrelationId() { return correlationId; }
-    public Map<String, Object> getChangesRedacted() { return changesRedacted; }
 }

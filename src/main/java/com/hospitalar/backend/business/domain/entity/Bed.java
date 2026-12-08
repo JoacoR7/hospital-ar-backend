@@ -1,14 +1,21 @@
-package com.hospitalar.backend.domain;
+package com.hospitalar.backend.business.domain.entity;
 
+import com.hospitalar.backend.business.domain.enumeration.BedStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.Instant;
 
 @Entity
+@Getter
+@Setter
+@NoArgsConstructor
 @Table(name = "bed")
 public class Bed extends BaseEntity {
     @Column(nullable = false, unique = true, length = 40)
@@ -27,30 +34,10 @@ public class Bed extends BaseEntity {
     @Column(nullable = false)
     private Instant qrRotatedAt = Instant.now();
 
-    protected Bed() {}
-
     public Bed(String visibleCode, String sector, String room, String qrPublicId) {
         this.visibleCode = visibleCode;
         this.sector = sector;
         this.room = room;
         this.qrPublicId = qrPublicId;
     }
-
-    public void update(String visibleCode, String sector, String room, BedStatus status) {
-        this.visibleCode = visibleCode;
-        this.sector = sector;
-        this.room = room;
-        this.status = status;
-    }
-
-    public void markOccupied() { status = BedStatus.OCCUPIED; }
-    public void markAvailable() { status = BedStatus.AVAILABLE; }
-    public void rotateQr(String value) { qrPublicId = value; qrVersion++; qrRotatedAt = Instant.now(); }
-    public String getVisibleCode() { return visibleCode; }
-    public String getSector() { return sector; }
-    public String getRoom() { return room; }
-    public BedStatus getStatus() { return status; }
-    public String getQrPublicId() { return qrPublicId; }
-    public int getQrVersion() { return qrVersion; }
-    public Instant getQrRotatedAt() { return qrRotatedAt; }
 }

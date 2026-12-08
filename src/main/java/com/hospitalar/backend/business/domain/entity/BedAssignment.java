@@ -1,4 +1,4 @@
-package com.hospitalar.backend.domain;
+package com.hospitalar.backend.business.domain.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -6,11 +6,17 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.Instant;
 import java.util.UUID;
 
 @Entity
+@Getter
+@Setter
+@NoArgsConstructor
 @Table(name = "bed_assignment")
 public class BedAssignment extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -28,31 +34,10 @@ public class BedAssignment extends BaseEntity {
     @Column(length = 500)
     private String endReason;
 
-    protected BedAssignment() {}
-
-    public BedAssignment(Bed bed, Patient patient, UUID assignedBy) {
-        this(bed, patient, assignedBy, Instant.now());
-    }
-
     public BedAssignment(Bed bed, Patient patient, UUID assignedBy, Instant startedAt) {
         this.bed = bed;
         this.patient = patient;
         this.assignedBy = assignedBy;
         this.startedAt = startedAt;
     }
-
-    public void end(UUID actor, String reason) {
-        if (endedAt != null) throw new IllegalStateException("La asignación ya finalizó");
-        endedAt = Instant.now();
-        endedBy = actor;
-        endReason = reason;
-    }
-
-    public Bed getBed() { return bed; }
-    public Patient getPatient() { return patient; }
-    public Instant getStartedAt() { return startedAt; }
-    public Instant getEndedAt() { return endedAt; }
-    public UUID getAssignedBy() { return assignedBy; }
-    public UUID getEndedBy() { return endedBy; }
-    public String getEndReason() { return endReason; }
 }
