@@ -1,15 +1,16 @@
 package com.hospitalar.backend;
 
 import com.hospitalar.backend.config.LocalDataInitializer;
-import com.hospitalar.backend.domain.Bed;
-import com.hospitalar.backend.domain.BedStatus;
-import com.hospitalar.backend.domain.PatientDocument;
-import com.hospitalar.backend.repository.BedAssignmentRepository;
-import com.hospitalar.backend.repository.BedRepository;
-import com.hospitalar.backend.repository.ClinicalHistoryRepository;
-import com.hospitalar.backend.repository.PatientDocumentRepository;
-import com.hospitalar.backend.repository.PatientRepository;
+import com.hospitalar.backend.business.domain.entity.Bed;
+import com.hospitalar.backend.business.domain.entity.PatientDocument;
+import com.hospitalar.backend.business.domain.enumeration.BedStatus;
+import com.hospitalar.backend.business.persistence.repository.BedAssignmentRepository;
+import com.hospitalar.backend.business.persistence.repository.BedRepository;
+import com.hospitalar.backend.business.persistence.repository.ClinicalHistoryEntryRepository;
+import com.hospitalar.backend.business.persistence.repository.PatientDocumentRepository;
+import com.hospitalar.backend.business.persistence.repository.PatientRepository;
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,7 +50,7 @@ class LocalDataInitializerTest {
     @Autowired BedRepository beds;
     @Autowired PatientRepository patients;
     @Autowired BedAssignmentRepository assignments;
-    @Autowired ClinicalHistoryRepository history;
+    @Autowired ClinicalHistoryEntryRepository history;
     @Autowired PatientDocumentRepository documents;
     private String token;
     private final HttpClient client = HttpClient.newHttpClient();
@@ -94,7 +95,7 @@ class LocalDataInitializerTest {
             byte[] content = document.getContent();
             switch (document.getMediaType()) {
                 case "application/pdf" -> {
-                    try (var pdf = Loader.loadPDF(content)) {
+                    try (PDDocument pdf = Loader.loadPDF(content)) {
                         assertThat(new PDFTextStripper().getText(pdf)).contains("INFORME DE LABORATORIO", "Conclusión");
                     }
                 }

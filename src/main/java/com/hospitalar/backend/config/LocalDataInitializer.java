@@ -1,22 +1,22 @@
 package com.hospitalar.backend.config;
 
-import com.hospitalar.backend.domain.Bed;
-import com.hospitalar.backend.domain.BedAssignment;
-import com.hospitalar.backend.domain.BedStatus;
-import com.hospitalar.backend.domain.ClinicalHistoryEntry;
-import com.hospitalar.backend.domain.DocumentCategory;
-import com.hospitalar.backend.domain.HistoryEntryType;
-import com.hospitalar.backend.domain.Patient;
-import com.hospitalar.backend.domain.PatientDocument;
-import com.hospitalar.backend.domain.Role;
-import com.hospitalar.backend.domain.UserAccount;
-import com.hospitalar.backend.repository.BedAssignmentRepository;
-import com.hospitalar.backend.repository.BedRepository;
-import com.hospitalar.backend.repository.ClinicalHistoryRepository;
-import com.hospitalar.backend.repository.PatientDocumentRepository;
-import com.hospitalar.backend.repository.PatientRepository;
-import com.hospitalar.backend.repository.UserAccountRepository;
-import com.hospitalar.backend.service.LocalCredentials;
+import com.hospitalar.backend.business.domain.entity.Bed;
+import com.hospitalar.backend.business.domain.entity.BedAssignment;
+import com.hospitalar.backend.business.domain.entity.ClinicalHistoryEntry;
+import com.hospitalar.backend.business.domain.entity.Patient;
+import com.hospitalar.backend.business.domain.entity.PatientDocument;
+import com.hospitalar.backend.business.domain.entity.UserAccount;
+import com.hospitalar.backend.business.domain.enumeration.BedStatus;
+import com.hospitalar.backend.business.domain.enumeration.DocumentCategory;
+import com.hospitalar.backend.business.domain.enumeration.HistoryEntryType;
+import com.hospitalar.backend.business.domain.enumeration.Role;
+import com.hospitalar.backend.business.logic.service.BedAssignmentService;
+import com.hospitalar.backend.business.logic.service.BedService;
+import com.hospitalar.backend.business.logic.service.ClinicalHistoryEntryService;
+import com.hospitalar.backend.business.logic.service.LocalCredentials;
+import com.hospitalar.backend.business.logic.service.PatientDocumentService;
+import com.hospitalar.backend.business.logic.service.PatientService;
+import com.hospitalar.backend.business.logic.service.UserAccountService;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
@@ -46,23 +46,24 @@ public class LocalDataInitializer implements ApplicationRunner {
     private static final DateTimeFormatter DAY =
             DateTimeFormatter.ofPattern("dd/MM/yyyy").withZone(ZoneId.of("America/Argentina/Buenos_Aires"));
 
-    private final UserAccountRepository users;
-    private final BedRepository beds;
-    private final PatientRepository patients;
-    private final BedAssignmentRepository assignments;
-    private final ClinicalHistoryRepository history;
-    private final PatientDocumentRepository documents;
+    private final UserAccountService userAccountService;
+    private final BedService bedService;
+    private final PatientService patientService;
+    private final BedAssignmentService bedAssignmentService;
+    private final ClinicalHistoryEntryService clinicalHistoryEntryService;
+    private final PatientDocumentService patientDocumentService;
     private final LocalCredentials credentials;
 
-    public LocalDataInitializer(UserAccountRepository users, BedRepository beds, PatientRepository patients,
-                                BedAssignmentRepository assignments, ClinicalHistoryRepository history,
-                                PatientDocumentRepository documents, LocalCredentials credentials) {
-        this.users = users;
-        this.beds = beds;
-        this.patients = patients;
-        this.assignments = assignments;
-        this.history = history;
-        this.documents = documents;
+    public LocalDataInitializer(UserAccountService userAccountService, BedService bedService,
+                                PatientService patientService, BedAssignmentService bedAssignmentService,
+                                ClinicalHistoryEntryService clinicalHistoryEntryService,
+                                PatientDocumentService patientDocumentService, LocalCredentials credentials) {
+        this.userAccountService = userAccountService;
+        this.bedService = bedService;
+        this.patientService = patientService;
+        this.bedAssignmentService = bedAssignmentService;
+        this.clinicalHistoryEntryService = clinicalHistoryEntryService;
+        this.patientDocumentService = patientDocumentService;
         this.credentials = credentials;
     }
 
@@ -75,7 +76,7 @@ public class LocalDataInitializer implements ApplicationRunner {
         UserAccount sosa = user("local-sosa", "medico.sosa", "Dra. Carla Sosa", Role.MEDICO, DOCTOR_PASSWORD);
         UserAccount luna = user("local-luna", "enfermero.luna", "Enf. Diego Luna", Role.ENFERMERO,
                 "EnfermeroDemo-2026!");
-        if (beds.count() > 0 || patients.count() > 0) return;
+        if (bedService.contarTodas() > 0 || patientService.contarTodas() > 0) return;
 
         Instant now = Instant.now();
         Bed bed22 = bed("BED-22", "Clínica médica", "22");
@@ -290,8 +291,11 @@ public class LocalDataInitializer implements ApplicationRunner {
                 List.of("Ibuprofeno 400 mg cada 8 horas", "Enoxaparina 40 mg por día"),
                 List.of("Kinesioterapia diaria", "Control de la herida"),
                 List.of());
-        assignments.save(new BedAssignment(previousBed, previous, root.getId(), daysAgo(now, 9)))
-                .end(root.getId(), "Alta médica");
+        BedAssignment finished = new BedAssignment(previousBed, previous, root.getId(), daysAgo(now, 9));
+        finished.setEndedAt(Instant.now());
+        finished.setEndedBy(root.getId());
+        finished.setEndReason("Alta médica");
+        bedAssignmentService.guardarEntidad(finished);
 
         patient("HC-008", "Tomás", "Acosta", LocalDate.of(1988, 12, 5), "Masculino",
                 "Dolor abdominal en estudio. En espera de asignación de cama.",
@@ -304,18 +308,30 @@ public class LocalDataInitializer implements ApplicationRunner {
     }
 
     private Bed bed(String code, String sector, String room) {
-        return beds.save(new Bed(code, sector, room, "demo-" + code.toLowerCase(Locale.ROOT)));
+        return bedService.guardarEntidad(new Bed(code, sector, room, "demo-" + code.toLowerCase(Locale.ROOT)));
     }
 
     private void status(Bed bed, BedStatus status) {
-        bed.update(bed.getVisibleCode(), bed.getSector(), bed.getRoom(), status);
+        bed.setStatus(status);
     }
 
     private Patient patient(String document, String givenName, String familyName, LocalDate birthDate, String sex,
                             String reason, List<String> conditions, Map<String, String> vitals, List<String> evolution,
                             List<String> treatment, List<String> indications, List<String> studies) {
-        return patients.save(new Patient(document, givenName, familyName, birthDate, sex, reason, conditions, vitals,
-                evolution, treatment, indications, studies));
+        Patient patient = new Patient();
+        patient.setFictionalDocument(document);
+        patient.setGivenName(givenName);
+        patient.setFamilyName(familyName);
+        patient.setBirthDate(birthDate);
+        patient.setSex(sex);
+        patient.setAdmissionReason(reason);
+        patient.setBaseConditions(conditions);
+        patient.setVitalSigns(vitals);
+        patient.setDailyEvolution(evolution);
+        patient.setCurrentTreatment(treatment);
+        patient.setIndications(indications);
+        patient.setPositiveStudies(studies);
+        return patientService.guardarEntidad(patient);
     }
 
     private Map<String, String> vitals(String heartRate, String pressure, String temperature, String saturation,
@@ -325,25 +341,42 @@ public class LocalDataInitializer implements ApplicationRunner {
     }
 
     private void assign(Bed bed, Patient patient, UserAccount doctor, Instant startedAt) {
-        bed.markOccupied();
-        assignments.save(new BedAssignment(bed, patient, doctor.getId(), startedAt));
+        bed.setStatus(BedStatus.OCCUPIED);
+        bedAssignmentService.guardarEntidad(new BedAssignment(bed, patient, doctor.getId(), startedAt));
     }
 
     private void entry(Patient patient, UserAccount author, Instant date, String title, String body) {
         HistoryEntryType type = author.getRoles().contains(Role.ENFERMERO)
                 ? HistoryEntryType.NURSING : HistoryEntryType.MEDICAL;
-        history.save(new ClinicalHistoryEntry(patient, title, body, date, author.getId(), author.getDisplayName(), type));
+        ClinicalHistoryEntry entry = new ClinicalHistoryEntry();
+        entry.setPatient(patient);
+        entry.setTitle(title);
+        entry.setBody(body);
+        entry.setOccurredAt(date);
+        entry.setAuthorId(author.getId());
+        entry.setAuthorName(author.getDisplayName());
+        entry.setEntryType(type);
+        clinicalHistoryEntryService.guardarEntidad(entry);
     }
 
     private void document(Patient patient, UserAccount author, String name, String mediaType,
                           DocumentCategory category, String description, byte[] content) {
-        documents.save(new PatientDocument(patient, name, mediaType, category, description, author.getId(),
-                author.getDisplayName(), content));
+        PatientDocument document = new PatientDocument();
+        document.setPatient(patient);
+        document.setFileName(name);
+        document.setMediaType(mediaType);
+        document.setCategory(category);
+        document.setDescription(description);
+        document.setUploadedBy(author.getId());
+        document.setUploadedByName(author.getDisplayName());
+        document.setContent(content);
+        document.setSizeBytes(content.length);
+        patientDocumentService.guardarEntidad(document);
     }
 
     private UserAccount user(String subject, String username, String displayName, Role role, String password) {
-        UserAccount user = users.findByExternalSubject(subject)
-                .orElseGet(() -> users.save(new UserAccount(subject, username, displayName, Set.of(role))));
+        UserAccount user = userAccountService.buscarPorSubject(subject)
+                .orElseGet(() -> userAccountService.guardarEntidad(new UserAccount(subject, username, displayName, Set.of(role))));
         if (!credentials.exists(subject)) credentials.save(subject, password);
         return user;
     }

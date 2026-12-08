@@ -2,6 +2,19 @@
 
 API REST de Hospital AR construida con Java 21 y Spring Boot. Gestiona camas, pacientes, asignaciones, usuarios, auditoría y resolución segura de identificadores QR.
 
+## Arquitectura
+
+Capas con una base genérica en cada una, sobre `com.hospitalar.backend`:
+
+- `business/domain/entity` y `business/domain/enumeration`: entidades JPA (Lombok) que extienden `BaseEntity` (UUID, versión, fechas y `eliminado`). La baja es lógica.
+- `business/logic/dto` y `dto/adapter`: un DTO por archivo, clases terminadas en `DTO` (sin `record`). El mapeo es manual en adapters que extienden `BaseAdapter`.
+- `business/persistence/repository`: interfaces que extienden `BaseRepository`. Cada repositorio devuelve sólo su entidad o proyecciones de ella.
+- `business/logic/service`: servicios que extienden `BaseService` (`alta`, `modificar`, `baja`, `obtener`, `listar`) y se personalizan con los hooks `validar`, `preAlta`, `postAlta`, `preModificacion`, `postModificacion`, `preBaja` y `postBaja`. Cada servicio usa sólo su propio repositorio; para otra entidad inyecta su servicio y usa `buscarEntidad(id)`. Las operaciones que cruzan entidades están en `*FacadeService` y `QrScanService`. No hay dependencias circulares entre servicios. Los errores de negocio son `ErrorServiceException`, con estado HTTP y código.
+- `controller/rest`: controllers `*RestController`. Los CRUD extienden `BaseRestController`. `ErrorServiceExceptionHandler` arma todas las respuestas de error.
+- `security`: la autorización por rol se define por URL en `ReglasAutorizacion`, compartida por ambos perfiles (no se usa `@PreAuthorize`). Un endpoint nuevo necesita su regla, porque lo que no figura se rechaza.
+
+No se usa `var`: cada variable declara su tipo.
+
 ## Archivos e historia clínica
 
 - `GET /api/v1/patients/{id}/clinical-history`: ficha clínica, entradas y metadatos de adjuntos.

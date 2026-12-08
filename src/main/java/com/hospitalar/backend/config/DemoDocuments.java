@@ -29,7 +29,22 @@ final class DemoDocuments {
     private static final Color GRAY = new Color(87, 106, 117);
     private static final Color LINE = new Color(212, 224, 228);
 
-    record Result(String name, String value, String reference) {}
+    /** Fila de un informe de laboratorio. */
+    static final class Result {
+        private final String name;
+        private final String value;
+        private final String reference;
+
+        Result(String name, String value, String reference) {
+            this.name = name;
+            this.value = value;
+            this.reference = reference;
+        }
+
+        String getName() { return name; }
+        String getValue() { return value; }
+        String getReference() { return reference; }
+    }
 
     private DemoDocuments() {}
 
@@ -56,9 +71,9 @@ final class DemoDocuments {
                     out.lineTo(547, y - 8);
                     out.stroke();
                     y -= 26;
-                    text(out, regular, 11, INK, 48, y, result.name());
-                    text(out, bold, 11, INK, 250, y, result.value());
-                    text(out, regular, 10, GRAY, 390, y, result.reference());
+                    text(out, regular, 11, INK, 48, y, result.getName());
+                    text(out, bold, 11, INK, 250, y, result.getValue());
+                    text(out, regular, 10, GRAY, 390, y, result.getReference());
                 }
                 text(out, bold, 12, TEAL, 48, y - 44, "Conclusión");
                 text(out, regular, 11, INK, 48, y - 64, conclusion);
