@@ -1,5 +1,6 @@
-package com.hospitalar.backend.service;
+package com.hospitalar.backend.business.logic.service;
 
+import com.hospitalar.backend.business.logic.error.ErrorServiceException;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
@@ -28,7 +29,7 @@ class QrScanRateLimiterTest {
         limiter.requireAllowed("medico.demo");
         limiter.requireAllowed("medico.demo");
         assertThatThrownBy(() -> limiter.requireAllowed("medico.demo"))
-                .isInstanceOf(DomainException.class)
+                .isInstanceOf(ErrorServiceException.class)
                 .hasMessageContaining("Demasiadas consultas");
         limiter.requireAllowed("otro.medico");
     }

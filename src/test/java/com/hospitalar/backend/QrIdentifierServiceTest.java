@@ -1,6 +1,6 @@
 package com.hospitalar.backend;
 
-import com.hospitalar.backend.service.QrIdentifierService;
+import com.hospitalar.backend.business.logic.service.QrIdentifierService;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;

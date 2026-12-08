@@ -1,8 +1,8 @@
 package com.hospitalar.backend;
 
-import com.hospitalar.backend.domain.Role;
-import com.hospitalar.backend.domain.UserAccount;
-import com.hospitalar.backend.repository.UserAccountRepository;
+import com.hospitalar.backend.business.domain.entity.UserAccount;
+import com.hospitalar.backend.business.domain.enumeration.Role;
+import com.hospitalar.backend.business.persistence.repository.UserAccountRepository;
 import com.hospitalar.backend.security.UserAuthorities;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
