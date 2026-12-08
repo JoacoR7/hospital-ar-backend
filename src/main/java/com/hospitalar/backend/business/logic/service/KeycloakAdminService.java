@@ -1,6 +1,7 @@
-package com.hospitalar.backend.service;
+package com.hospitalar.backend.business.logic.service;
 
-import com.hospitalar.backend.domain.Role;
+import com.hospitalar.backend.business.domain.enumeration.Role;
+import com.hospitalar.backend.business.logic.error.ErrorServiceException;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
@@ -68,7 +69,7 @@ public class KeycloakAdminService {
             return subject;
         } catch (RestClientResponseException ex) {
             if (ex.getStatusCode().value() == 409)
-                throw new DomainException(HttpStatus.CONFLICT, "USERNAME_EXISTS", "El nombre de usuario ya existe");
+                throw new ErrorServiceException(HttpStatus.CONFLICT, "USERNAME_EXISTS", "El nombre de usuario ya existe");
             throw unavailable("No fue posible crear la identidad");
         }
     }
@@ -130,7 +131,7 @@ public class KeycloakAdminService {
         return "Bearer " + accessToken;
     }
 
-    private DomainException unavailable(String message) {
-        return new DomainException(HttpStatus.BAD_GATEWAY, "IDENTITY_PROVIDER_ERROR", message);
+    private ErrorServiceException unavailable(String message) {
+        return new ErrorServiceException(HttpStatus.BAD_GATEWAY, "IDENTITY_PROVIDER_ERROR", message);
     }
 }

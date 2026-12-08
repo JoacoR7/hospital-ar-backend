@@ -1,4 +1,4 @@
-package com.hospitalar.backend.service;
+package com.hospitalar.backend.business.logic.service;
 
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
