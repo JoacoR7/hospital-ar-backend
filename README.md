@@ -1,5 +1,7 @@
 # Hospital AR — Backend
 
+Este README presenta el sistema completo y describe el servidor. Los detalles de la app móvil y del panel web están en sus propios repositorios.
+
 ## ¿Qué es Hospital AR?
 
 Hospital AR permite consultar la información de un paciente internado usando **realidad aumentada**. Cada cama del hospital tiene pegado un código QR. Un médico o enfermero apunta la cámara del celular a ese código y la aplicación muestra, **flotando sobre el QR en el espacio real**, una tarjeta 3D con los datos del paciente que ocupa esa cama: motivo de internación, alergias, signos vitales, tratamiento, estudios, etc.
@@ -20,8 +22,8 @@ El sistema tiene tres piezas principales:
                                      imprime los QR, gestiona usuarios
 ```
 
-- **App móvil de RA** (`hospital-ar-android`): se encarga de la parte de realidad aumentada. Lee el QR, estima su posición y orientación en el espacio y ancla la tarjeta virtual sobre él.
-- **Panel web** (`hospital-ar-admin`): lo usa el personal para cargar pacientes, asignar camas, escribir la historia clínica e imprimir los códigos QR.
+- **App móvil de RA** ([`hospital-ar-android`](https://github.com/JoacoR7/hospital-ar-android)): se encarga de la parte de realidad aumentada. Lee el QR, estima su posición y orientación en el espacio y ancla la tarjeta virtual sobre él.
+- **Panel web** ([`hospital-ar-admin`](https://github.com/JoacoR7/hospital-ar-admin)): lo usa el personal para cargar pacientes, asignar camas, escribir la historia clínica e imprimir los códigos QR.
 - **Backend** (este repositorio): es el "cerebro" detrás de ambos. Guarda los datos, decide quién puede ver qué y responde a la pregunta *"¿qué paciente está en la cama de este QR?"*.
 
 ## El rol del backend en la experiencia de RA
@@ -41,18 +43,18 @@ Así, la tarjeta virtual siempre refleja el estado actual del hospital. Si un pa
 
 En este proyecto el código QR cumple dos funciones:
 
-- **Marcador visual para la RA.** El backend genera las imágenes de los QR (PNG o SVG) con tamaño y márgenes fijos. La app conoce esa geometría y el tamaño físico del papel impreso, así que puede calcular a qué distancia y con qué inclinación está el código respecto de la cámara. Con eso coloca la tarjeta a escala real y en perspectiva, como si estuviera pegada a la cama.
+- **Marcador visual para la RA.** El backend genera las imágenes de los QR (PNG o SVG) siempre con las mismas proporciones y márgenes. La app móvil usa esa geometría conocida para calcular la posición del código en el espacio y ubicar la tarjeta sobre él; el proceso está explicado en su README.
 - **Llave de acceso.** El QR **no contiene datos del paciente ni el número de cama**. Sólo tiene un identificador aleatorio y opaco, por ejemplo `hospitalar://bed/Xk3…`, generado con 32 bytes aleatorios. Si alguien fotografía el código no obtiene ninguna información; sólo un usuario autenticado puede canjearlo en el servidor. Si se sospecha que un QR se filtró, el administrador puede **rotarlo**: se genera un identificador nuevo y el código viejo deja de funcionar.
 
 ## Perfiles de usuario
 
-El backend aplica la regla de "mínimo privilegio": cada perfil recibe sólo la información que necesita. El filtrado ocurre en el servidor, por lo que no depende de que la app oculte nada.
+El backend aplica la regla de "mínimo privilegio": cada perfil recibe sólo la información que necesita. El filtrado ocurre en el servidor, así que la app y el panel sólo reciben lo que el perfil puede ver.
 
 | Perfil | Qué puede hacer |
 |---|---|
 | **Administrador** (`ROOT`) | Gestiona usuarios, camas y códigos QR, y consulta la auditoría. También puede hacer todo lo que hace un médico. Trabaja desde el panel web, no desde la app de RA. |
 | **Médico** | Ve la ficha completa, edita los datos clínicos, escribe en la historia clínica, adjunta estudios y exporta la historia en PDF. |
-| **Enfermero** | Ve los datos generales del paciente, registra signos vitales y notas de enfermería. No ve estudios ni notas médicas. |
+| **Enfermero** | Ve los datos generales del paciente, registra signos vitales y notas de enfermería y consulta los archivos generales. No ve estudios, notas médicas ni asignaciones, y no exporta el PDF. |
 
 ## Qué información maneja
 
@@ -89,9 +91,11 @@ Requisitos: Java 21 y Maven. Desde esta carpeta:
 mvn spring-boot:run
 ```
 
-El servidor queda disponible en `http://localhost:8080` (se puede comprobar en `http://localhost:8080/actuator/health`). Para usarlo desde el celular, el teléfono y la PC deben estar en la misma red; las instrucciones están en el README de `hospital-ar-android`.
+El servidor queda disponible en `http://localhost:8080` (se puede comprobar en `http://localhost:8080/actuator/health`). Para usarlo desde el celular, el teléfono y la PC deben estar en la misma red.
 
 ### Usuarios de prueba
+
+Sirven tanto para el panel web como para la app móvil.
 
 | Usuario | Contraseña | Perfil |
 |---|---|---|
@@ -133,7 +137,7 @@ mvn clean spring-boot:run
 mvn test
 ```
 
-## Más documentación
+## Documentación de cada componente
 
-- `hospital-ar-android`: cómo funciona la parte de realidad aumentada y cómo instalar la app.
-- `hospital-ar-admin`: el panel web de administración.
+- [`hospital-ar-android`](https://github.com/JoacoR7/hospital-ar-android): cómo funciona la realidad aumentada, instalación y uso de la app.
+- [`hospital-ar-admin`](https://github.com/JoacoR7/hospital-ar-admin): secciones del panel web y cómo ejecutarlo.
