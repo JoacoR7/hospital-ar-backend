@@ -1,10 +1,8 @@
 # Hospital AR — Backend
 
-> Prototipo académico de la materia Realidad Virtual. Todos los pacientes y datos clínicos son **ficticios**.
-
 ## ¿Qué es Hospital AR?
 
-Hospital AR propone una forma de consultar la información de un paciente internado usando **realidad aumentada**. Cada cama del hospital tiene pegado un código QR. Un médico o enfermero apunta la cámara del celular a ese código y la aplicación muestra, **flotando sobre el QR en el espacio real**, una tarjeta 3D con los datos del paciente que ocupa esa cama: motivo de internación, alergias, signos vitales, tratamiento, estudios, etc.
+Hospital AR permite consultar la información de un paciente internado usando **realidad aumentada**. Cada cama del hospital tiene pegado un código QR. Un médico o enfermero apunta la cámara del celular a ese código y la aplicación muestra, **flotando sobre el QR en el espacio real**, una tarjeta 3D con los datos del paciente que ocupa esa cama: motivo de internación, alergias, signos vitales, tratamiento, estudios, etc.
 
 El sistema tiene tres piezas principales:
 
@@ -59,7 +57,7 @@ El backend aplica la regla de "mínimo privilegio": cada perfil recibe sólo la 
 ## Qué información maneja
 
 - **Camas**, cada una con su código QR y su estado (disponible, ocupada, fuera de servicio o deshabilitada).
-- **Pacientes** ficticios con sus datos clínicos: patologías, alergias, tratamiento, indicaciones, evolución, signos vitales, laboratorios y estudios.
+- **Pacientes** con sus datos clínicos: patologías, alergias, tratamiento, indicaciones, evolución, signos vitales, laboratorios y estudios.
 - **Asignaciones** que indican qué paciente ocupa qué cama y desde cuándo. Este vínculo es el que el QR resuelve.
 - **Historia clínica** con entradas fechadas y firmadas por su autor, y **archivos adjuntos** (PDF, imágenes o texto) guardados en la base de datos.
 - **Usuarios** y una **auditoría** de las acciones importantes.
@@ -80,10 +78,10 @@ El backend es una **API REST** escrita en **Java 21** con **Spring Boot**. Está
 
 Puede funcionar de dos maneras:
 
-- **Modo local (demo):** no necesita instalar nada más que Java y Maven. Usa una base de datos embebida (H2), tiene su propio inicio de sesión con usuario y contraseña y carga camas y pacientes de ejemplo. Es el modo pensado para presentar el trabajo.
-- **Modo producción:** usa PostgreSQL como base de datos y delega el inicio de sesión en **Keycloak**, un servidor de identidad estándar (OpenID Connect). Así se acerca a cómo funcionaría en un hospital real. La infraestructura para este modo está en `hospital-ar-infrastructure`.
+- **Modo local:** no necesita instalar nada más que Java y Maven. Usa una base de datos embebida (H2), tiene su propio inicio de sesión con usuario y contraseña y carga un conjunto inicial de camas y pacientes. Es el modo indicado para desarrollo y demostraciones.
+- **Modo producción:** usa PostgreSQL como base de datos y delega el inicio de sesión en **Keycloak**, un servidor de identidad estándar (OpenID Connect). Es el modo de despliegue en un entorno hospitalario. La infraestructura para este modo está en `hospital-ar-infrastructure`.
 
-## Ejecutar la demo
+## Ejecución local
 
 Requisitos: Java 21 y Maven. Desde esta carpeta:
 
@@ -103,9 +101,9 @@ El servidor queda disponible en `http://localhost:8080` (se puede comprobar en `
 
 Al reiniciar el backend se cierran todas las sesiones y hay que volver a ingresar.
 
-### Camas de ejemplo
+### Datos iniciales
 
-La primera vez que arranca, el backend carga 10 camas y 8 pacientes ficticios. Los QR de la demo son fijos, así que se pueden imprimir una vez (desde el panel web) y reutilizar.
+La primera vez que arranca, el backend carga 10 camas y 8 pacientes. En modo local los QR son fijos, así que se pueden imprimir una vez (desde el panel web) y reutilizar.
 
 | Cama | Estado inicial |
 |---|---|
