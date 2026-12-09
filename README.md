@@ -79,7 +79,7 @@ El backend es una **API REST** escrita en **Java 21** con **Spring Boot**. Está
 Puede funcionar de dos maneras:
 
 - **Modo local:** no necesita instalar nada más que Java y Maven. Usa una base de datos embebida (H2), tiene su propio inicio de sesión con usuario y contraseña y carga un conjunto inicial de camas y pacientes. Es el modo indicado para desarrollo y demostraciones.
-- **Modo producción:** usa PostgreSQL como base de datos y delega el inicio de sesión en **Keycloak**, un servidor de identidad estándar (OpenID Connect). Es el modo de despliegue en un entorno hospitalario. La infraestructura para este modo está en `hospital-ar-infrastructure`.
+- **Modo producción:** usa PostgreSQL como base de datos y delega el inicio de sesión en **Keycloak**, un servidor de identidad estándar (OpenID Connect). Es el modo de despliegue en un entorno hospitalario.
 
 ## Ejecución local
 
@@ -135,6 +135,5 @@ mvn test
 
 ## Más documentación
 
-- `hospital-ar-docs`: arquitectura, modelo de datos, análisis de seguridad y el contrato completo de la API (OpenAPI), con el detalle de cada endpoint.
 - `hospital-ar-android`: cómo funciona la parte de realidad aumentada y cómo instalar la app.
-- `hospital-ar-infrastructure`: cómo levantar el modo producción con Docker, PostgreSQL y Keycloak.
+- `hospital-ar-admin`: el panel web de administración.
