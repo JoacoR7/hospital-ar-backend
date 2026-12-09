@@ -50,7 +50,7 @@ El backend aplica la regla de "mínimo privilegio": cada perfil recibe sólo la 
 
 | Perfil | Qué puede hacer |
 |---|---|
-| **Administrador** (`ROOT`) | Gestiona usuarios, camas y códigos QR, y consulta la auditoría. Trabaja desde el panel web, no desde la app de RA. |
+| **Administrador** (`ROOT`) | Gestiona usuarios, camas y códigos QR, y consulta la auditoría. También puede hacer todo lo que hace un médico. Trabaja desde el panel web, no desde la app de RA. |
 | **Médico** | Ve la ficha completa, edita los datos clínicos, escribe en la historia clínica, adjunta estudios y exporta la historia en PDF. |
 | **Enfermero** | Ve los datos generales del paciente, registra signos vitales y notas de enfermería. No ve estudios ni notas médicas. |
 
